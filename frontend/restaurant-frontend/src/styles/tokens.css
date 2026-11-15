@@ -1,0 +1,157 @@
+/*
+ * VESPER design tokens. The single source of truth for colour, type, spacing,
+ * radii, depth and motion. Tailwind reads this @theme block, so every utility
+ * (bg-base, text-ink, font-display, ...) resolves to a token defined here.
+ * Do not hard-code values in components. If a page needs a new value, add it here.
+ *
+ * DESIGN DIRECTION
+ * Concept      "The horizon at dusk." Vesper is the evening star: a near-black
+ *              page with one line of signal-yellow light that everything stands on.
+ * Signature    The horizon rule. One 1px signal-yellow line across the hero. The
+ *              headline and the photo frame rest on it; the action sits beneath it.
+ *              It is the only full-strength yellow on the page besides the primary button.
+ * Palette      Near-black base, three tonal surface steps, warm off-white ink,
+ *              one accent (signal yellow). One glow exists: the last light on the
+ *              hero's horizon. No other gradients or glows.
+ * Type         Gloock (blunt, high-contrast display serif) for headlines and the
+ *              wordmark; Hanken Grotesk for UI, body and tabular prices.
+ * Layout       Left-anchored and asymmetric. Editorial lists with leaders, not card grids.
+ * Depth        Tonal stepping and occlusion (type overlapping frames, objects standing
+ *              on the rule) with hairline top-edge highlights. Light comes from above.
+ *              The Home hero is the one 3D scene: layers at real translateZ depths
+ *              (heroScene.js) that tilt with the cursor and separate on scroll.
+ *              Real shadows: the floating nav and the hero's lifted layers.
+ *              One glass surface exists: the floating nav.
+ * Imagery      Labelled photo frames until real photography exists.
+ */
+
+@theme {
+  /* Colour. The default Tailwind palette is removed on purpose. */
+  --color-*: initial;
+  --color-base: #0a0a0b;
+  --color-surface-1: #111113;
+  --color-surface-2: #17171a;
+  --color-surface-3: #1f1f23;
+  --color-line: rgb(242 239 232 / 0.1);
+  --color-line-strong: rgb(242 239 232 / 0.2);
+  --color-highlight: rgb(242 239 232 / 0.06);
+  --color-ink: #f2efe8;
+  --color-ink-muted: #b3afa6;
+  --color-ink-faint: #8f8b83;
+  --color-signal: #ffd60a;
+  --color-signal-hover: #ffe45c;
+  --color-signal-ink: #0a0a0b;
+  --color-danger: #ff8a7a;
+  --color-glass: rgb(17 17 19 / 0.72);
+
+  /* Type */
+  --font-*: initial;
+  --font-display: 'Gloock', 'Gloock Fallback', 'Iowan Old Style', 'Times New Roman', serif;
+  --font-sans: 'Hanken Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1.4;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-item: 1.125rem;
+  --text-item--line-height: 1.35;
+  --text-lead: clamp(1.0625rem, 1rem + 0.4vw, 1.25rem);
+  --text-lead--line-height: 1.55;
+  --text-title: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  --text-title--line-height: 1.15;
+  --text-heading: clamp(2.125rem, 1.4rem + 3vw, 4rem);
+  --text-heading--line-height: 1.02;
+  --text-hero: clamp(2.75rem, 0.9rem + 7.2vw, 7.5rem);
+  --text-hero--line-height: 0.96;
+  --text-wordmark: clamp(2.5rem, 1.2rem + 6vw, 6rem);
+
+  --tracking-*: initial;
+  --tracking-tight: -0.015em;
+  --tracking-label: 0.14em;
+  --tracking-wordmark: 0.3em;
+
+  /* Spacing: every p-*, m-*, gap-* utility is a multiple of this unit. */
+  --spacing: 0.25rem;
+  --spacing-gutter: clamp(1.25rem, 4vw, 3rem);
+  --spacing-section: clamp(4.5rem, 3rem + 8vw, 9rem);
+  --spacing-nav: 5.5rem;
+  --spacing-touch: 2.75rem;
+  --spacing-hero-frame: min(60svh, 38rem);
+  --container-page: 80rem;
+  --container-prose: 34rem;
+
+  /* Shape */
+  --radius-*: initial;
+  --radius-frame: 2px;
+  --radius-control: 4px;
+  --radius-pill: 999px;
+
+  /* Depth. Shadows are tinted with the base hue, never neutral grey. */
+  --shadow-*: initial;
+  --shadow-float:
+    0 1px 1px rgb(0 0 0 / 0.5), 0 8px 16px rgb(0 0 0 / 0.35), 0 24px 48px rgb(0 0 0 / 0.3),
+    inset 0 1px 0 var(--color-highlight);
+  /* A layer lifted off the page, lit from above: contact, mid and far shadow. */
+  --shadow-lift:
+    0 2px 2px rgb(0 0 0 / 0.55), 0 12px 20px rgb(0 0 0 / 0.4), 0 36px 64px rgb(0 0 0 / 0.45),
+    inset 0 1px 0 var(--color-highlight);
+
+  /* Motion */
+  --ease-*: initial;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-state: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Slower off the mark than out-expo, so a large masked reveal can be followed by eye. */
+  --ease-reveal: cubic-bezier(0.3, 0.6, 0.1, 1);
+}
+
+/* Georgia scaled to Gloock's measured width (ratio 1.03), so headlines keep the
+   same line breaks if the web font arrives late. */
+@font-face {
+  font-family: 'Gloock Fallback';
+  src: local('Georgia');
+  size-adjust: 103%;
+}
+
+:root {
+  --duration-micro: 160ms;
+  --duration-ui: 240ms;
+  --duration-enter: 600ms;
+  --duration-draw: 800ms;
+  --duration-reveal: 1000ms;
+  --duration-ambient: 9s;
+  --enter-distance: 16px;
+  --enter-distance-s: 10px;
+  --enter-distance-m: 28px;
+  --enter-distance-l: 64px;
+  --stagger: 70ms;
+  --scale-press: 0.97;
+
+  /* Hero scene. Its depths and travel distances live in components/home/heroScene.js. */
+  --perspective-card: 900px;
+  --hero-frame-ratio: 75%;
+  --plate-offset: calc(var(--spacing) * 7);
+  --text-ghost: clamp(8rem, 3rem + 19vw, 20rem);
+  --color-ghost: #131316;
+  --color-glow: rgb(255 214 10 / 0.16);
+  --color-vignette: rgb(0 0 0 / 0.7);
+  --color-scrim: rgb(10 10 11 / 0.78);
+  --grain-opacity: 0.05;
+  --ambient-scale: 1.07;
+  /* One colour grade for every photograph, so the set reads as one shoot. */
+  --photo-grade: saturate(0.92) contrast(1.06) brightness(0.92);
+  /* Film grain: generated noise, not imagery. */
+  --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.95  0 0 0 0 0.94  0 0 0 0 0.91  0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  --hairline: 1px;
+  --horizon-weight: 2px;
+  --focus-ring: 2px;
+  --leader-dot: 1px;
+  --leader-gap: 6px;
+
+  --z-nav: 40;
+  --z-skip-link: 60;
+  --z-intro: 100;
+}

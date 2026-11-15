@@ -1,0 +1,229 @@
+/*
+ * Home brand entrance. Colours, fonts and easings come from tokens.css; the
+ * timings below belong to the intro alone and pair with the phase timings in
+ * Intro.jsx. Only transform, opacity and clip-path animate (plus a brief
+ * 4px blur on each letter).
+ */
+
+/* Page behaviour while the intro runs */
+
+/* No scrolling under the overlay. scrollbar-gutter (base.css) prevents a layout shift. */
+html[data-intro='hold'],
+html[data-intro='reveal'] {
+  overflow: hidden;
+}
+
+/* Match the reserved scrollbar gutter to the overlay so no strip shows beside it. */
+html[data-intro='hold'] {
+  background: var(--color-surface-1);
+}
+
+/* Hold the page's own entrance until the reveal begins. */
+html[data-intro='hold'] [data-enter] {
+  animation-play-state: paused;
+}
+
+/* The intro has already drawn the line, so the hero rule does not draw again. */
+html[data-intro] [data-horizon] {
+  animation: none;
+}
+
+/* A tighter page entrance so everything has landed by 2.2s. */
+html[data-intro] {
+  --stagger: 35ms;
+  --duration-enter: 500ms;
+}
+
+/* Overlay */
+
+.intro {
+  --intro-line-draw: 500ms;
+  --intro-letters-at: 250ms;
+  --intro-letter-gap: 60ms;
+  --intro-letter: 380ms;
+  --intro-tagline-at: 850ms;
+  --intro-fade: 300ms;
+  --intro-open: 650ms;
+  --intro-exit: 250ms;
+  --intro-letter-rise: 5px;
+  --intro-letter-blur: 4px;
+
+  /* Defaults, replaced with the measured position of the hero's horizon rule. */
+  --line-y: 62svh;
+  --line-x: var(--spacing-gutter);
+  --line-w: calc(100vw - var(--spacing-gutter) * 2);
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-intro);
+  color: var(--color-ink);
+  user-select: none;
+}
+
+/* The overlay is dusk: one tonal step lighter than the page, so the darker
+   night of the page is seen opening from the line. Before the sequence starts
+   it is a single plain surface. */
+.intro:not([data-played]) {
+  background: var(--color-surface-1);
+}
+
+/* The page is usable as soon as it starts to open. */
+.intro[data-phase='reveal'],
+.intro[data-phase='fade'] {
+  pointer-events: none;
+}
+
+.intro__sky,
+.intro__ground {
+  position: absolute;
+  right: 0;
+  left: 0;
+  background: var(--color-surface-1);
+}
+
+.intro__sky {
+  top: 0;
+  height: var(--line-y);
+}
+
+.intro__ground {
+  top: var(--line-y);
+  bottom: 0;
+}
+
+.intro__line {
+  position: absolute;
+  top: var(--line-y);
+  left: var(--line-x);
+  width: var(--line-w);
+  height: var(--horizon-weight);
+  background: var(--color-signal);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.intro__name {
+  position: absolute;
+  bottom: calc(var(--spacing) * 5);
+  left: var(--line-x);
+  font-family: var(--font-display);
+  font-size: var(--text-wordmark);
+  line-height: 1;
+  letter-spacing: var(--tracking-wordmark);
+  white-space: nowrap;
+}
+
+.intro__letter {
+  display: inline-block;
+  opacity: 0;
+}
+
+.intro__tagline {
+  position: absolute;
+  top: calc(var(--spacing) * 5);
+  left: var(--line-x);
+  color: var(--color-ink-muted);
+  opacity: 0;
+}
+
+.intro__skip {
+  position: absolute;
+  bottom: calc(var(--spacing) * 6);
+  left: var(--line-x);
+  font-size: var(--text-micro);
+  color: var(--color-ink-faint);
+  opacity: 0;
+}
+
+/* Sequence */
+
+/* data-played is set once the sequence starts and stays set, so a skip
+   mid-sequence fades out whatever is on screen without restarting anything. */
+.intro[data-played] .intro__line {
+  animation: intro-line var(--intro-line-draw) var(--ease-out-expo) both;
+}
+
+.intro[data-played] .intro__letter {
+  animation: intro-letter var(--intro-letter) var(--ease-out-expo) both;
+  animation-delay: calc(var(--intro-letters-at) + var(--i) * var(--intro-letter-gap));
+}
+
+.intro[data-played] .intro__tagline {
+  animation: intro-in var(--intro-fade) linear var(--intro-tagline-at) both;
+}
+
+.intro[data-played] .intro__skip {
+  animation: intro-in var(--intro-fade) linear var(--intro-letters-at) both;
+}
+
+/* Reveal: the dark retracts away from the line, upwards and downwards. */
+.intro[data-phase='reveal'] .intro__sky {
+  animation: intro-open-up var(--intro-open) var(--ease-state) both;
+}
+
+.intro[data-phase='reveal'] .intro__ground {
+  animation: intro-open-down var(--intro-open) var(--ease-state) both;
+}
+
+.intro[data-phase='reveal'] .intro__name,
+.intro[data-phase='reveal'] .intro__tagline,
+.intro[data-phase='reveal'] .intro__skip {
+  animation: intro-out var(--intro-exit) linear both;
+}
+
+/* Skip and timeout fallback: a plain fade to the page. */
+.intro[data-phase='fade'] {
+  animation: intro-out var(--intro-exit) linear both;
+}
+
+@keyframes intro-line {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes intro-letter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--intro-letter-rise));
+    filter: blur(var(--intro-letter-blur));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes intro-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-open-up {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+@keyframes intro-open-down {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(100% 0 0 0);
+  }
+}

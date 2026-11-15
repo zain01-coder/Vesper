@@ -1,0 +1,236 @@
+/*
+ * Home hero. Colours, type, spacing and easings come from tokens.css. The
+ * entrance schedule below belongs to the hero alone. Depths and travel
+ * distances are in heroScene.js. Only transform and opacity animate.
+ */
+
+.hero {
+  /* Entrance schedule: headline lines, then the supporting line, then actions and nav. */
+  --at-far: 0ms;
+  --at-frame: 60ms;
+  --at-line-1: 120ms;
+  --at-line-2: 240ms;
+  --at-line-3: 400ms;
+  --at-eyebrow: 320ms;
+  --at-plate: 460ms;
+  --at-support: 720ms;
+  --at-cta: 860ms;
+  --at-cta-2: 960ms;
+  --at-detail: 1020ms;
+
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
+/* On Home the nav links arrive with the actions, after the headline has landed. */
+:root:has(.hero) {
+  --nav-at-1: 880ms;
+  --nav-at-2: 950ms;
+  --nav-at-3: 1010ms;
+  --nav-at-4: 1080ms;
+}
+
+/* After the brand intro the page is already late, so the same sequence runs faster. */
+html[data-intro] {
+  --enter-pace: 0.55;
+}
+
+/* Scene */
+
+.hero__stage {
+  /* The vanishing point sits on the horizon rule, so layers stay standing on it. */
+  perspective-origin: 50% 100%;
+}
+
+.hero__scene {
+  display: grid;
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+}
+
+/* Every layer fills the same grid cell, so they share one bottom-centre origin. */
+.hero__layer {
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  pointer-events: none;
+}
+
+/* Where the photo frame and its back plate sit. */
+.hero__slot {
+  grid-column: 1 / -1;
+  align-self: start;
+  aspect-ratio: 4 / 3;
+}
+
+.hero__plate {
+  height: 100%;
+  border: var(--hairline) solid var(--color-line);
+  border-radius: var(--radius-frame);
+  background: var(--color-surface-1);
+  translate: var(--plate-offset) calc(var(--plate-offset) * -1);
+}
+
+.hero__frame {
+  position: relative;
+  height: 100%;
+  border-radius: var(--radius-frame);
+  box-shadow: var(--shadow-lift);
+}
+
+/* Light from above falling down the frame. With a real photo, a scrim is added
+   only where the headline crosses it. */
+.hero__frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to bottom, var(--color-highlight), transparent 38%);
+  pointer-events: none;
+}
+
+.hero__frame[data-photo]::after {
+  background:
+    linear-gradient(to right, var(--color-scrim), transparent 42%),
+    linear-gradient(to bottom, var(--color-highlight), transparent 38%);
+}
+
+.hero__type {
+  grid-column: 1 / -1;
+  /* Starts just above the frame's lower edge, so the headline overlaps the frame. */
+  padding-top: calc(var(--hero-frame-ratio) - var(--spacing) * 15);
+  padding-bottom: calc(var(--spacing) * 6);
+}
+
+.hero__detail {
+  grid-column: 1 / -1;
+  align-self: start;
+  justify-self: end;
+  /* Hangs off the frame's top corner, clear of the frame's own labels, so its
+     shadow lands on the frame and not on the type. */
+  margin-top: calc(var(--spacing) * -13);
+  margin-right: calc(var(--spacing) * 4);
+}
+
+@media (width < 64rem) {
+  .hero {
+    --plate-offset: calc(var(--spacing) * 3);
+  }
+}
+
+@media (width >= 64rem) {
+  .hero__slot {
+    grid-column: 7 / 13;
+    align-self: end;
+    aspect-ratio: auto;
+    height: var(--spacing-hero-frame);
+  }
+
+  .hero__type {
+    grid-column: 1 / 10;
+    padding-top: 0;
+    padding-bottom: calc(var(--spacing) * 10);
+  }
+
+  .hero__detail {
+    grid-column: 6 / 10;
+    align-self: end;
+    justify-self: start;
+    margin: 0 0 calc(var(--spacing) * 10 + var(--text-hero) * 1.05) calc(var(--spacing) * 6);
+  }
+}
+
+/* Atmosphere */
+
+.hero__far {
+  position: relative;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  animation-name: fade-in;
+  animation-duration: var(--duration-draw);
+  animation-timing-function: linear;
+}
+
+.hero__glow {
+  position: absolute;
+  /* Centred on the horizon rule, fading out above and below it. */
+  right: -10%;
+  bottom: -45%;
+  left: 20%;
+  height: 90%;
+  background: radial-gradient(closest-side, var(--color-glow), transparent);
+}
+
+.hero__ghost {
+  position: absolute;
+  /* Small screens: in the open band above the frame. */
+  bottom: 90%;
+  left: -3%;
+  font-family: var(--font-display);
+  font-size: var(--text-ghost);
+  line-height: 0.8;
+  letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
+  color: var(--color-ghost);
+  user-select: none;
+}
+
+@media (width >= 64rem) {
+  /* Wide screens: in the open sky above the eyebrow, crossed by the frame. */
+  .hero__ghost {
+    bottom: 78%;
+  }
+}
+
+/* Darkens the edges of the far layer, so the wordmark and the light fall away. */
+.hero__vignette {
+  position: absolute;
+  /* Far larger than the hero (which clips it), so its own edge is never seen. */
+  inset: -100vh -100vw;
+  background: radial-gradient(ellipse 60vw 62vh at 52% 52%, transparent 45%, var(--color-vignette));
+}
+
+/* Film grain over the whole hero, fading out before the next section. */
+.hero__grain {
+  position: absolute;
+  inset: 0;
+  background-image: var(--texture-grain);
+  opacity: var(--grain-opacity);
+  mask-image: linear-gradient(to bottom, black 75%, transparent);
+  pointer-events: none;
+}
+
+/* Below the horizon the light dies away into the page, so the hero has no hard lower edge. */
+.hero__ground {
+  position: relative;
+  z-index: 1;
+}
+
+.hero__ground::before {
+  content: '';
+  position: absolute;
+  inset: 0 -100vw;
+  z-index: -1;
+  background: linear-gradient(to bottom, transparent, var(--color-base) 80%);
+  pointer-events: none;
+}
+
+/* The one ambient motion: the last light breathes, slowly. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero__glow {
+    animation: hero-breathe var(--duration-ambient) var(--ease-state) infinite alternate;
+  }
+}
+
+@keyframes hero-breathe {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: scale(var(--ambient-scale));
+  }
+}

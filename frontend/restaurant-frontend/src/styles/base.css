@@ -1,0 +1,230 @@
+/* Base element styles and the few component classes utilities cannot express.
+   Every value comes from tokens.css. */
+
+@layer base {
+  html {
+    background: var(--color-base);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    /* Keeps the layout from shifting when scrolling is locked or content is short. */
+    scrollbar-gutter: stable;
+    /* Focused fields and anchor targets never land underneath the floating nav. */
+    scroll-padding-top: var(--spacing-nav);
+    scrollbar-color: var(--color-surface-3) var(--color-base);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100svh;
+    background: var(--color-base);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-signal);
+    color: var(--color-signal-ink);
+  }
+
+  :focus-visible {
+    outline: var(--focus-ring) solid var(--color-signal);
+    outline-offset: 3px;
+    border-radius: var(--radius-control);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  /* Small uppercase label used for eyebrows, tags and frame captions. */
+  .label {
+    font-size: var(--text-micro);
+    line-height: var(--text-micro--line-height);
+    font-weight: 600;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  /* The floating nav: the one glass surface and the one real shadow. */
+  .nav-glass {
+    background: var(--color-glass);
+    border: var(--hairline) solid var(--color-line);
+    box-shadow: var(--shadow-float);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+  }
+
+  /* Dotted leader between a dish name and its price. */
+  .leader {
+    flex: 1 1 auto;
+    min-width: calc(var(--spacing) * 6);
+    height: var(--leader-dot);
+    align-self: baseline;
+    background-image: radial-gradient(
+      circle,
+      var(--color-line-strong) var(--leader-dot),
+      transparent var(--leader-dot)
+    );
+    background-size: var(--leader-gap) var(--leader-dot);
+    background-repeat: repeat-x;
+    transform: translateY(-0.3em);
+  }
+
+  /* The horizon: the signature signal-yellow rule. */
+  .horizon {
+    height: var(--horizon-weight);
+    border: 0;
+    background: var(--color-signal);
+    transform-origin: left center;
+    animation: horizon-draw var(--duration-draw) var(--ease-out-expo) both;
+  }
+
+  /* Section hairline that draws in as the section scrolls into view. */
+  .section-rule {
+    height: var(--hairline);
+    border: 0;
+    background: var(--color-line-strong);
+    transform-origin: left center;
+  }
+
+  /* Orchestrated page entrance: add data-enter and set --enter-step (0, 1, 2...) inline,
+     or --enter-at for an explicit start time. --enter-pace scales the whole sequence. */
+  [data-enter] {
+    animation: enter-rise var(--duration-enter) var(--ease-out-expo) both;
+    animation-delay: calc(
+      var(--enter-at, var(--stagger) * var(--enter-step, 0)) * var(--enter-pace, 1)
+    );
+  }
+
+  /* A headline line that rises its full height from under its own mask. */
+  .line-mask {
+    display: block;
+    overflow: hidden;
+    /* Room for ascenders and descenders inside the mask, without changing the leading. */
+    padding-block: 0.08em 0.2em;
+    margin-block: -0.08em -0.2em;
+  }
+
+  .line-mask > [data-enter] {
+    display: block;
+    animation-name: line-rise;
+    animation-duration: var(--duration-reveal);
+    animation-timing-function: var(--ease-reveal);
+  }
+
+  /* Underline that wipes in from the left on hover and stays for the current page. */
+  .link-wipe {
+    position: relative;
+  }
+
+  .link-wipe::after {
+    content: '';
+    position: absolute;
+    right: calc(var(--spacing) * 3);
+    bottom: calc(var(--spacing) * 2);
+    left: calc(var(--spacing) * 3);
+    height: var(--hairline);
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right center;
+    transition: transform var(--duration-ui) var(--ease-out-expo);
+  }
+
+  .link-wipe[aria-current='page']::after {
+    transform: scaleX(1);
+  }
+
+  @media (hover: hover) {
+    .link-wipe:hover::after {
+      transform: scaleX(1);
+      transform-origin: left center;
+    }
+  }
+
+  /* The one colour grade shared by every photograph. */
+  .photo-grade {
+    filter: var(--photo-grade);
+  }
+
+  /* Short state change for product screens (under 300ms). */
+  .swap-in {
+    animation: fade-in var(--duration-ui) var(--ease-state) both;
+  }
+
+  /* Static placeholder bar for loading states. No shimmer, no pulse. */
+  .skeleton {
+    background: var(--color-surface-2);
+    border-radius: var(--radius-frame);
+  }
+}
+
+@keyframes enter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--enter-distance));
+  }
+}
+
+@keyframes line-rise {
+  from {
+    transform: translateY(125%);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes horizon-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes rule-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .section-rule {
+      animation: rule-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-enter],
+  .line-mask > [data-enter] {
+    animation: fade-in var(--duration-ui) linear both;
+    animation-delay: 0ms;
+  }
+
+  .horizon,
+  .swap-in {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
