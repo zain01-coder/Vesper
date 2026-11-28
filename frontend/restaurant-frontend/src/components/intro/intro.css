@@ -1,15 +1,15 @@
 /*
  * Home brand entrance. Colours, fonts and easings come from tokens.css; the
  * timings below belong to the intro alone and pair with the phase timings in
- * Intro.jsx. Only transform, opacity and clip-path animate (plus a brief
- * 4px blur on each letter).
+ * Intro.jsx. Only transform, opacity and clip-path animate.
  */
 
 /* Page behaviour while the intro runs */
 
 /* No scrolling under the overlay. scrollbar-gutter (base.css) prevents a layout shift. */
 html[data-intro='hold'],
-html[data-intro='reveal'] {
+html[data-intro='reveal'],
+html[data-intro='fade'] {
   overflow: hidden;
 }
 
@@ -46,7 +46,6 @@ html[data-intro] {
   --intro-open: 650ms;
   --intro-exit: 250ms;
   --intro-letter-rise: 5px;
-  --intro-letter-blur: 4px;
 
   /* Defaults, replaced with the measured position of the hero's horizon rule. */
   --line-y: 62svh;
@@ -186,12 +185,10 @@ html[data-intro] {
   from {
     opacity: 0;
     transform: translateY(var(--intro-letter-rise));
-    filter: blur(var(--intro-letter-blur));
   }
   to {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 

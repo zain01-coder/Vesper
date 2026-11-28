@@ -5,27 +5,18 @@ import './intro.css'
 import { PLAY_INTRO } from './introSession.js'
 
 /*
- * The Home brand entrance: "the horizon opens".
- *
- * A signal-yellow line draws exactly where the hero's horizon rule sits, the
- * name rises onto it, then the dark above and below the line retracts away
- * from it, so the page opens from the line outwards. The line never leaves:
- * when the overlay unmounts, the hero's own rule is already underneath it.
- *
- * This is a brand moment, not a loader. It never waits for API data.
- * To remove it, delete this folder and the <Intro /> line in App.jsx.
- *
- * Phase timings here pair with the durations at the top of intro.css.
+ * The horizon opens outward: the yellow rule remains aligned with the hero's
+ * own rule while the dark sky and ground retract in opposite directions.
+ * This gives VESPER one continuous entrance into the Home page.
  */
-const READY_TIMEOUT_MS = 1500 // hero not ready by now: skip the reveal and fade to the page
-const REVEAL_AT_MS = 1450 // the page starts to open and becomes usable
-const END_AT_MS = 2100 // overlay is gone
-const FADE_MS = 250 // skip and timeout fallback
+const READY_TIMEOUT_MS = 1500
+const REVEAL_AT_MS = 1450
+const END_AT_MS = 2100
+const FADE_MS = 250
 
 function heroReady() {
   const displayFont = getComputedStyle(document.documentElement).getPropertyValue('--font-display')
   const tasks = [document.fonts.load(`400 1em ${displayFont}`, BRAND.name)]
-  // Once real photography exists, the hero <img> carries data-hero-image.
   const image = document.querySelector('img[data-hero-image]')
   if (image && !image.complete) {
     tasks.push(
@@ -38,14 +29,14 @@ function heroReady() {
   return Promise.all(tasks)
 }
 
-/** Where the hero's horizon rule is, so the intro line lands exactly on it. */
+/** Position the intro rule on the Home hero rule so it remains one visual object. */
 function measureHorizon() {
   const rect = document.querySelector('[data-horizon]')?.getBoundingClientRect()
   const height = window.innerHeight
   if (rect && rect.width > 0 && rect.top > height * 0.25 && rect.top < height * 0.95) {
     return { '--line-y': `${rect.top}px`, '--line-x': `${rect.left}px`, '--line-w': `${rect.width}px` }
   }
-  return null // fall back to the defaults in intro.css
+  return null
 }
 
 export function Intro() {
@@ -58,7 +49,8 @@ export function Intro() {
 
     const root = document.documentElement
     const timers = []
-    let settled = false
+    let ending = false
+    let finished = false
     root.dataset.intro = 'hold'
 
     const later = (fn, ms) => timers.push(window.setTimeout(fn, ms))
@@ -67,16 +59,18 @@ export function Intro() {
       window.removeEventListener('click', skip)
     }
     const finish = () => {
+      if (finished) return
+      finished = true
+      stopListening()
       root.dataset.intro = 'done'
       setPhase('done')
     }
-    // Skip, or hero not ready in time: no reveal, fade straight to the page.
     function skip() {
-      if (settled) return
-      settled = true
+      if (ending || finished) return
+      ending = true
       stopListening()
       timers.forEach(window.clearTimeout)
-      root.dataset.intro = 'reveal'
+      root.dataset.intro = 'fade'
       setPhase('fade')
       later(finish, FADE_MS)
     }
@@ -85,8 +79,7 @@ export function Intro() {
       setPlayed(true)
       setPhase('play')
       later(() => {
-        settled = true
-        stopListening()
+        if (ending || finished) return
         root.dataset.intro = 'reveal'
         setPhase('reveal')
       }, REVEAL_AT_MS)
@@ -97,18 +90,22 @@ export function Intro() {
     window.addEventListener('keydown', skip)
     window.addEventListener('click', skip)
     later(() => {
-      if (!started) skip()
+      if (!started && !ending) skip()
     }, READY_TIMEOUT_MS)
-    heroReady()
-      .catch(() => {})
-      .then(() => {
-        if (settled) return
+    heroReady().then(
+      () => {
+        if (ending || finished) return
         started = true
         play()
-      })
+      },
+      () => {
+        // A failed font request is not ready; show the page without the reveal.
+        if (!ending && !finished) skip()
+      },
+    )
 
     return () => {
-      settled = true
+      finished = true
       stopListening()
       timers.forEach(window.clearTimeout)
       root.dataset.intro = 'done'
@@ -124,19 +121,12 @@ export function Intro() {
       data-played={played ? '' : undefined}
       style={line ?? undefined}
     >
-      {/* Mounted only once the line position is known, so nothing ever moves. */}
       {played && (
         <>
           <div className="intro__sky">
-            {/* Announced once as "VESPER". Not a heading: the page keeps its single h1. */}
             <div className="intro__name" role="img" aria-label={BRAND.name}>
               {[...BRAND.name].map((letter, index) => (
-                <span
-                  key={index}
-                  aria-hidden="true"
-                  className="intro__letter"
-                  style={{ '--i': index }}
-                >
+                <span key={index} aria-hidden="true" className="intro__letter" style={{ '--i': index }}>
                   {letter}
                 </span>
               ))}
