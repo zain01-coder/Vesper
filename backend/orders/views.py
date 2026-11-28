@@ -13,6 +13,7 @@ from . import services
 from .models import Order
 from .serializers import (
     OrderCreateSerializer,
+    CancelOrderSerializer,
     OrderListSerializer,
     OrderSerializer,
     QuoteInputSerializer,
@@ -121,7 +122,10 @@ class OrderStatusView(APIView):
         serializer.is_valid(raise_exception=True)
         if not Order.objects.filter(pk=pk).exists():
             raise Http404
-        order = services.change_status(pk, serializer.validated_data['status'], request.user)
+        order = services.change_status(
+            pk, serializer.validated_data['status'], request.user,
+            serializer.validated_data.get('reason', ''),
+        )
         return Response(
             {'id': order.id, 'status': order.status, 'status_label': order.get_status_display()}
         )
@@ -133,8 +137,12 @@ class OrderCancelView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
+        serializer = CancelOrderSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         if not Order.objects.filter(pk=pk, user=request.user).exists():
             raise Http404
-        services.change_status(pk, OrderStatus.CANCELLED, request.user)
+        services.change_status(
+            pk, OrderStatus.CANCELLED, request.user, serializer.validated_data['reason']
+        )
         order = get_visible_order(request.user, pk)
         return Response(OrderSerializer(order, context={'request': request}).data)

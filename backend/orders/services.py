@@ -226,7 +226,7 @@ def place_order(user, data, idempotency_key=None):
     return order, True
 
 
-def change_status(order_id, to_status, actor):
+def change_status(order_id, to_status, actor, reason=''):
     """
     Move an order to `to_status` on behalf of `actor`, enforcing the flow and
     the role rules in orders.status, and record who did it. The row is locked
@@ -247,18 +247,22 @@ def change_status(order_id, to_status, actor):
         except flow.TransitionNotAllowed as exc:
             raise PermissionDenied(str(exc))
 
-        record_transition(order, to_status, changed_by=actor)
+        record_transition(order, to_status, changed_by=actor, reason=reason)
     return order
 
 
-def record_transition(order, to_status, changed_by):
+def record_transition(order, to_status, changed_by, reason=''):
     """
     Write a status change and its event. Checks nothing: the caller must have
     locked the row and checked the transition against orders.status first.
     """
     from_status = order.status
     order.status = to_status
-    order.save(update_fields=['status', 'updated_at'])
+    update_fields = ['status', 'updated_at']
+    if to_status == OrderStatus.CANCELLED and reason:
+        order.cancellation_reason = reason
+        update_fields.append('cancellation_reason')
+    order.save(update_fields=update_fields)
     OrderStatusEvent.objects.create(
         order=order, from_status=from_status, to_status=to_status, changed_by=changed_by
     )

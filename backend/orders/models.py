@@ -58,6 +58,7 @@ class Order(models.Model):
     address_notes = models.CharField(max_length=300, blank=True)
 
     notes = models.CharField(max_length=500, blank=True)
+    cancellation_reason = models.CharField(max_length=200, blank=True)
 
     # Totals, computed on the server when the order is placed.
     subtotal = money_field()
@@ -75,6 +76,7 @@ class Order(models.Model):
 
     class Meta:
         ordering = ('-created_at', '-id')
+        indexes = [models.Index(fields=('created_at', 'status'), name='order_created_status_idx')]
         constraints = [
             models.UniqueConstraint(
                 fields=('user', 'idempotency_key'),
@@ -123,6 +125,7 @@ class OrderStatusEvent(models.Model):
 
     class Meta:
         ordering = ('created_at', 'id')
+        indexes = [models.Index(fields=('order', 'to_status', 'created_at'), name='event_order_status_time_idx')]
 
     def __str__(self):
         return f'Order {self.order_id}: {self.from_status or "new"} -> {self.to_status}'

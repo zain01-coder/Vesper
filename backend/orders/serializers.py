@@ -35,6 +35,11 @@ class OrderCreateSerializer(QuoteInputSerializer):
 
 class StatusChangeSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=OrderStatus.choices)
+    reason = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
+
+
+class CancelOrderSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
 
 
 # ---- Output ----

@@ -38,6 +38,11 @@ export function NavBar() {
           <NavLink to="/menu" className={LINK} data-enter style={enterAt(1, '60ms')}>
             Menu
           </NavLink>
+          {status === 'authenticated' && ['manager', 'admin'].includes(user?.role) && (
+            <NavLink to="/admin/menu" className={`${LINK} max-sm:hidden`} data-enter style={enterAt(2, '100ms')}>
+              Manage menu
+            </NavLink>
+          )}
           <Link
             to="/#reservations"
             className={`${LINK} max-sm:hidden`}
