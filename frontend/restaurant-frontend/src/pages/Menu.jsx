@@ -43,6 +43,7 @@ function MenuRow({ item }) {
   const tone = item.is_available ? 'text-ink' : 'text-ink-faint'
   return (
     <li className="border-b border-line py-5 last:border-b-0">
+      {item.image_url ? <img src={item.image_url} alt={item.name} width="640" height="480" loading="lazy" className="photo-grade mb-4 aspect-4/3 w-full rounded-frame object-cover sm:max-w-56" /> : <div role="img" aria-label={`${item.name}, no photo available`} className="mb-4 flex aspect-4/3 w-full items-center justify-center rounded-frame border border-line bg-surface-1 sm:max-w-56"><span className="font-display text-title text-ink-muted">{item.name}</span></div>}
       <div className="flex items-baseline gap-3">
         <h3 className={`text-item font-semibold ${tone}`}>{item.name}</h3>
         <span className="leader" aria-hidden="true" />

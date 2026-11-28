@@ -1,8 +1,15 @@
+import io
+import os
+import shutil
+import tempfile
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.test import override_settings
 from django.urls import reverse
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -12,7 +19,45 @@ User = get_user_model()
 
 PASSWORD = 'vesper-Test-pass-91'
 
+# Use a temp directory for media during tests so nothing leaks into the real media folder.
+TEST_MEDIA_ROOT = tempfile.mkdtemp(prefix='vesper_test_media_')
 
+
+def _make_image(format='JPEG', size=(200, 200), content_type='image/jpeg'):
+    """Create a valid in-memory image file."""
+    buf = io.BytesIO()
+    img = Image.new('RGB', size, color='red')
+    img.save(buf, format=format)
+    buf.seek(0)
+    buf.name = f'test.{format.lower()}'
+    buf.content_type = content_type
+    return buf
+
+
+def _make_text_file(name='fake.jpg'):
+    """Create a text file disguised as a JPEG (should be rejected)."""
+    buf = io.BytesIO(b'This is not an image at all.')
+    buf.name = name
+    buf.content_type = 'image/jpeg'
+    return buf
+
+
+def _make_oversized_image():
+    """Create a >5 MB JPEG."""
+    buf = io.BytesIO()
+    # 4000x4000 BMP is large enough to exceed 5 MB when raw, but we write a
+    # JPEG and pad it. Use a moderate-size image and pad the buffer.
+    img = Image.new('RGB', (100, 100), color='blue')
+    img.save(buf, format='JPEG')
+    # Pad to 6 MB
+    buf.write(b'\x00' * (6 * 1024 * 1024))
+    buf.seek(0)
+    buf.name = 'big.jpg'
+    buf.content_type = 'image/jpeg'
+    return buf
+
+
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
 class MenuTestCase(APITestCase):
     @classmethod
     def setUpTestData(cls):
@@ -36,6 +81,11 @@ class MenuTestCase(APITestCase):
             is_available=False,
             display_order=2,
         )
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(TEST_MEDIA_ROOT, ignore_errors=True)
 
     def new_item(self, **overrides):
         data = {
@@ -88,6 +138,24 @@ class MenuReadTests(MenuTestCase):
         MenuItem.objects.create(category=self.sides, name='Masala Fries', price=Decimal('450'))
         response = self.client.get(reverse('menu:item-list'), {'category': 'sides'})
         self.assertEqual([i['name'] for i in response.data['results']], ['Masala Fries'])
+
+    def test_image_url_is_null_when_no_image(self):
+        response = self.client.get(reverse('menu:item-detail', args=[self.kebab.id]))
+        self.assertIsNone(response.data['image_url'])
+
+    def test_image_url_is_absolute_when_present(self):
+        self.client.force_authenticate(self.manager)
+        image = _make_image()
+        self.client.post(
+            reverse('menu:item-image', args=[self.kebab.id]),
+            {'image': image},
+            format='multipart',
+        )
+        self.client.force_authenticate(None)
+        response = self.client.get(reverse('menu:item-detail', args=[self.kebab.id]))
+        self.assertIsNotNone(response.data['image_url'])
+        self.assertTrue(response.data['image_url'].startswith('http'))
+        self.assertIn('/media/menu_images/', response.data['image_url'])
 
 
 class MenuWriteTests(MenuTestCase):
@@ -165,6 +233,131 @@ class MenuWriteTests(MenuTestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertTrue(Category.objects.filter(id=self.grill.id).exists())
 
+    def test_toggle_availability(self):
+        self.client.force_authenticate(self.manager)
+        url = reverse('menu:item-toggle-availability', args=[self.kebab.id])
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIs(response.data['is_available'], False)
+        # Toggle back
+        response = self.client.post(url)
+        self.assertIs(response.data['is_available'], True)
+
+    def test_display_order_update(self):
+        self.client.force_authenticate(self.manager)
+        response = self.client.post(
+            reverse('menu:display-order') + '?type=item',
+            [
+                {'id': self.kebab.id, 'display_order': 10},
+                {'id': self.boti.id, 'display_order': 5},
+            ],
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.kebab.refresh_from_db()
+        self.boti.refresh_from_db()
+        self.assertEqual(self.kebab.display_order, 10)
+        self.assertEqual(self.boti.display_order, 5)
+
+
+class ImageUploadTests(MenuTestCase):
+    def test_customers_and_kitchen_cannot_upload(self):
+        url = reverse('menu:item-image', args=[self.kebab.id])
+        for user in (self.customer, self.kitchen):
+            with self.subTest(role=user.role):
+                self.client.force_authenticate(user)
+                image = _make_image()
+                response = self.client.post(url, {'image': image}, format='multipart')
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_managers_and_admins_can_upload(self):
+        for user in (self.manager, self.admin):
+            with self.subTest(role=user.role):
+                self.client.force_authenticate(user)
+                image = _make_image()
+                url = reverse('menu:item-image', args=[self.kebab.id])
+                response = self.client.post(url, {'image': image}, format='multipart')
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertIsNotNone(response.data['image_url'])
+                self.assertTrue(response.data['image_url'].startswith('http'))
+
+    def test_oversized_file_rejected(self):
+        self.client.force_authenticate(self.manager)
+        url = reverse('menu:item-image', args=[self.kebab.id])
+        image = _make_oversized_image()
+        response = self.client.post(url, {'image': image}, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_wrong_type_rejected(self):
+        """A BMP is not in the allowed list."""
+        self.client.force_authenticate(self.manager)
+        url = reverse('menu:item-image', args=[self.kebab.id])
+        bmp = io.BytesIO()
+        Image.new('RGB', (100, 100)).save(bmp, format='BMP')
+        bmp.seek(0)
+        bmp.name = 'test.bmp'
+        response = self.client.post(url, {'image': bmp}, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_non_image_disguised_as_jpg_rejected(self):
+        """A text file renamed to .jpg is rejected by content inspection."""
+        self.client.force_authenticate(self.manager)
+        url = reverse('menu:item-image', args=[self.kebab.id])
+        fake = _make_text_file('definitely_not_food.jpg')
+        response = self.client.post(url, {'image': fake}, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_replacing_image_removes_old_file(self):
+        self.client.force_authenticate(self.manager)
+        url = reverse('menu:item-image', args=[self.kebab.id])
+
+        # Upload first image
+        image1 = _make_image()
+        self.client.post(url, {'image': image1}, format='multipart')
+        self.kebab.refresh_from_db()
+        old_path = self.kebab.image.path
+
+        # Upload replacement
+        image2 = _make_image()
+        self.client.post(url, {'image': image2}, format='multipart')
+        self.kebab.refresh_from_db()
+        new_path = self.kebab.image.path
+
+        self.assertNotEqual(old_path, new_path)
+        self.assertFalse(os.path.exists(old_path), 'Old image file should be deleted.')
+        self.assertTrue(os.path.exists(new_path), 'New image file should exist.')
+
+    def test_remove_image(self):
+        self.client.force_authenticate(self.manager)
+        url = reverse('menu:item-image', args=[self.kebab.id])
+
+        # Upload
+        image = _make_image()
+        self.client.post(url, {'image': image}, format='multipart')
+        self.kebab.refresh_from_db()
+        old_path = self.kebab.image.path
+        self.assertTrue(os.path.exists(old_path))
+
+        # Remove
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNone(response.data['image_url'])
+        self.assertFalse(os.path.exists(old_path), 'File should be deleted after removal.')
+
+    def test_png_accepted(self):
+        self.client.force_authenticate(self.manager)
+        url = reverse('menu:item-image', args=[self.kebab.id])
+        image = _make_image(format='PNG')
+        response = self.client.post(url, {'image': image}, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_webp_accepted(self):
+        self.client.force_authenticate(self.manager)
+        url = reverse('menu:item-image', args=[self.kebab.id])
+        image = _make_image(format='WEBP')
+        response = self.client.post(url, {'image': image}, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
 
 class SeedCommandTests(APITestCase):
     def test_seed_is_idempotent_and_matches_sample_prices(self):
@@ -174,3 +367,25 @@ class SeedCommandTests(APITestCase):
         self.assertEqual(MenuItem.objects.get(name='Chicken Karahi').price, Decimal('1650.00'))
         self.assertFalse(MenuItem.objects.get(name='Malai Boti').is_available)
         self.assertEqual(MenuItem.objects.filter(is_available=False).count(), 1)
+
+
+class SeedDemoUsersTests(APITestCase):
+    @override_settings(DEBUG=True)
+    def test_creates_demo_users(self):
+        call_command('seed_demo_users', verbosity=0)
+        self.assertTrue(User.objects.filter(username='kitchen_demo', role='kitchen').exists())
+        self.assertTrue(User.objects.filter(username='manager_demo', role='manager').exists())
+        self.assertTrue(User.objects.filter(username='admin_demo', role='admin').exists())
+
+    @override_settings(DEBUG=True)
+    def test_idempotent(self):
+        call_command('seed_demo_users', verbosity=0)
+        call_command('seed_demo_users', verbosity=0)
+        self.assertEqual(User.objects.filter(username='manager_demo').count(), 1)
+
+    @override_settings(DEBUG=False)
+    def test_refuses_in_production(self):
+        from django.core.management.base import CommandError
+
+        with self.assertRaises(CommandError):
+            call_command('seed_demo_users', verbosity=0)

@@ -43,7 +43,7 @@ function buildUrl(path, params) {
  * uth: false sends the request without a token and never tries to refresh
  * (used by the login, register and refresh calls themselves).
  */
-async function request(path, { method = 'GET', params, body, signal, headers, auth = true } = {}) {
+async function request(path, { method = 'GET', params, body, signal, headers, auth = true, rawBody = false, responseType = 'json' } = {}) {
   const useAuth = auth && authHandlers !== null
   const send = (token) =>
     fetch(buildUrl(path, params), {
@@ -51,11 +51,11 @@ async function request(path, { method = 'GET', params, body, signal, headers, au
       signal,
       headers: {
         Accept: 'application/json',
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(body === undefined || rawBody ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : rawBody ? body : JSON.stringify(body),
     })
 
   let response
@@ -75,6 +75,7 @@ async function request(path, { method = 'GET', params, body, signal, headers, au
   }
 
   if (response.status === 204) return null
+  if (response.ok && responseType === 'blob') return response.blob()
 
   let payload = null
   try {
@@ -110,5 +111,10 @@ async function getAllPages(path, { params, signal } = {}) {
 export const api = {
   get: (path, options) => request(path, { ...options, method: 'GET' }),
   post: (path, body, options) => request(path, { ...options, method: 'POST', body }),
+  patch: (path, body, options) => request(path, { ...options, method: 'PATCH', body }),
+  put: (path, body, options) => request(path, { ...options, method: 'PUT', body }),
+  delete: (path, options) => request(path, { ...options, method: 'DELETE' }),
+  upload: (path, body, options) => request(path, { ...options, method: 'POST', body, rawBody: true }),
   getAllPages,
+  download: (path, options) => request(path, { ...options, responseType: 'blob' }),
 }

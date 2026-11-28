@@ -1,3 +1,5 @@
+import os
+import uuid
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -22,6 +24,53 @@ def validate_tags(value):
         raise ValidationError(f'Unknown dietary tags: {", ".join(map(str, unknown))}.')
     if len(set(value)) != len(value):
         raise ValidationError('Tags must not repeat.')
+
+
+ALLOWED_IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/webp'}
+MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB
+MAX_IMAGE_DIMENSION = 4096  # px
+
+
+def validate_menu_image(file):
+    """
+    Validate uploaded images by real content inspection, not just the extension.
+    Allowed: JPEG, PNG, WebP. Max 5 MB, max 4096px per side.
+    """
+    from PIL import Image
+
+    if file.size > MAX_IMAGE_SIZE:
+        raise ValidationError(f'Image must be under {MAX_IMAGE_SIZE // (1024 * 1024)} MB.')
+
+    # Check the actual image content, not the file extension.
+    try:
+        image = Image.open(file)
+        image.verify()
+    except Exception:
+        raise ValidationError('Upload a valid image (JPEG, PNG or WebP).')
+
+    mime = Image.MIME.get(image.format)
+    if mime not in ALLOWED_IMAGE_TYPES:
+        raise ValidationError(
+            f'Image type "{image.format}" is not allowed. Use JPEG, PNG or WebP.'
+        )
+
+    # Re-open after verify() (verify consumes the stream).
+    file.seek(0)
+    image = Image.open(file)
+    width, height = image.size
+    if width > MAX_IMAGE_DIMENSION or height > MAX_IMAGE_DIMENSION:
+        raise ValidationError(
+            f'Image dimensions must not exceed {MAX_IMAGE_DIMENSION}x{MAX_IMAGE_DIMENSION} pixels.'
+        )
+    file.seek(0)
+
+
+def menu_image_upload_path(instance, filename):
+    """Store images under menu_images/ with a random filename to prevent guessing."""
+    ext = os.path.splitext(filename)[1].lower()
+    if ext not in ('.jpg', '.jpeg', '.png', '.webp'):
+        ext = '.jpg'
+    return f'menu_images/{uuid.uuid4().hex}{ext}'
 
 
 class Category(models.Model):
@@ -50,6 +99,12 @@ class MenuItem(models.Model):
     display_order = models.PositiveIntegerField(default=0)
     # Dietary markers: a list of DietaryTag values.
     tags = models.JSONField(default=list, blank=True, validators=[validate_tags])
+    image = models.ImageField(
+        upload_to=menu_image_upload_path,
+        blank=True,
+        null=True,
+        validators=[validate_menu_image],
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -66,3 +121,19 @@ class MenuItem(models.Model):
 
     def __str__(self):
         return self.name
+
+    def delete_image_file(self):
+        """Remove the image file from storage if it exists."""
+        if self.image and self.image.storage.exists(self.image.name):
+            self.image.storage.delete(self.image.name)
+
+    def save(self, *args, **kwargs):
+        # When updating, delete the old image file if the image changed.
+        if self.pk:
+            try:
+                old = MenuItem.objects.get(pk=self.pk)
+                if old.image and old.image != self.image:
+                    old.delete_image_file()
+            except MenuItem.DoesNotExist:
+                pass
+        super().save(*args, **kwargs)

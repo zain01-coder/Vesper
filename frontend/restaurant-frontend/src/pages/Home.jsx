@@ -34,11 +34,15 @@ function HighlightsList({ items }) {
     <div className="swap-in">
       <article>
         <TiltCard>
-          <PhotoFrame
+          {feature.image_url ? <PhotoFrame
             subject={feature.name}
             shot="Overhead or 45 degree, same dark grade as the hero. 16:9 crop."
+            src={feature.image_url}
+            width={1600}
+            height={900}
+            loading="lazy"
             className="aspect-16/9"
-          />
+          /> : <div role="img" aria-label={`${feature.name}, no photo available`} className="flex aspect-16/9 items-center justify-center border border-line bg-surface-1"><span className="font-display text-title text-ink-muted">{feature.name}</span></div>}
         </TiltCard>
         <div className="flex items-baseline gap-4 pt-5">
           <span className="text-small text-ink-faint tabular-nums">01</span>

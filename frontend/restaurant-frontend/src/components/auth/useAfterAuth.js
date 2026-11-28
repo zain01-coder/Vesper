@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router'
+import { useAuth } from '../../auth/useAuth.js'
 
 /**
  * Where to send the user once they are signed in: the page they were heading
@@ -7,7 +8,9 @@ import { useLocation } from 'react-router'
  */
 export function useAfterAuth() {
   const { state } = useLocation()
+  const { user } = useAuth()
   const from = state?.from
-  const destination = from ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}` : '/'
+  const staffHome = ['manager', 'admin'].includes(user?.role) ? '/admin/menu' : '/'
+  const destination = from ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}` : staffHome
   return { destination, state, hasReturnTo: Boolean(from) }
 }

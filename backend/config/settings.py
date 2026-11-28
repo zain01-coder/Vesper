@@ -171,6 +171,12 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 
+# Media files (user-uploaded content such as menu item images)
+
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
+
 # Email
 
 MAILERS = {

@@ -66,6 +66,11 @@ export function AccountMenu({ user, className, ...rest }) {
           <p className="truncate px-3 pt-2 pb-1 text-micro text-ink-faint">
             Signed in as {user.username}
           </p>
+          {['manager', 'admin'].includes(user.role) && (
+            <Link to="/admin/menu" className={ITEM} onClick={() => setOpen(false)}>
+              Manage menu
+            </Link>
+          )}
           <Link to="/orders" className={ITEM} onClick={() => setOpen(false)}>
             Orders
           </Link>
