@@ -15,14 +15,14 @@ const enterAt = (n, fallback) => ({
   '--enter-distance': 'calc(var(--enter-distance-s) * -1)',
 })
 
-/** Floating navigation. The only glass surface in the product. */
+/** Sticky customer navigation. The only glass surface in the product. */
 export function NavBar() {
   const { status, user } = useAuth()
   const { count } = useCart()
   return (
     <header
       data-enter
-      className="pointer-events-none fixed inset-x-0 top-0 z-(--z-nav) px-gutter pt-4"
+      className="pointer-events-none sticky top-0 z-(--z-header) inset-x-0 bg-base px-gutter pt-4"
     >
       <nav
         aria-label="Main"
@@ -44,7 +44,7 @@ export function NavBar() {
             </NavLink>
           )}
           <Link
-            to="/#reservations"
+            to="/reservations/new"
             className={`${LINK} max-sm:hidden`}
             data-enter
             style={enterAt(2, '110ms')}

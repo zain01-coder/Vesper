@@ -6,9 +6,12 @@ from .models import Address, User
 
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
-    list_display = ('username', 'email', 'role', 'is_active', 'is_staff')
-    list_filter = ('role', 'is_active', 'is_staff')
-    fieldsets = DjangoUserAdmin.fieldsets + (('Restaurant role', {'fields': ('role',)}),)
+    list_display = ('username', 'email', 'email_verified', 'role', 'is_active', 'is_staff')
+    list_filter = ('email_verified', 'role', 'is_active', 'is_staff')
+    fieldsets = DjangoUserAdmin.fieldsets + (
+        ('Restaurant role', {'fields': ('role',)}),
+        ('Email verification', {'fields': ('email_verified',)}),
+    )
     add_fieldsets = DjangoUserAdmin.add_fieldsets + (
         ('Restaurant role', {'fields': ('email', 'role')}),
     )

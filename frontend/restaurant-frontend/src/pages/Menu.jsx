@@ -144,7 +144,7 @@ function MenuContent({ categories, items }) {
 
   return (
     <>
-      <div className="sticky top-20 z-10 -mx-gutter bg-base px-gutter">
+      <div className="sticky top-[var(--nav-h)] z-(--z-sticky-page) -mx-gutter bg-base px-gutter">
         <CategoryChips categories={categories} active={active} onSelect={select} />
       </div>
       <div key={active} className="swap-in mt-4">
@@ -162,7 +162,7 @@ export default function Menu() {
   return (
     // min-h-svh keeps the footer below the fold while loading, so it cannot jump
     // when the skeleton is replaced by content or by an error.
-    <Container className="min-h-svh pt-nav pb-section">
+    <Container className="min-h-svh pb-section">
       <header className="pt-12 pb-6 md:pt-20">
         <h1 className="font-display text-heading text-ink">{MENU_COPY.heading}</h1>
         <p className="mt-4 max-w-prose text-lead text-ink-muted">{MENU_COPY.body}</p>

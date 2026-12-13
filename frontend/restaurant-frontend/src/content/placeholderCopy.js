@@ -33,10 +33,10 @@ export const HOME_COPY = {
   },
   reservations: {
     eyebrow: 'Reservations',
-    status: 'Coming soon',
+    status: 'Book online',
     heading: 'Hold a table for the evening.',
-    body: 'Online booking is on its way. Until it opens, walk in any night, or order ahead from the menu.',
-    action: 'Order from the menu',
+    body: 'Choose your party size and a time. We’ll check live availability and assign a table that fits.',
+    action: 'Book a table',
   },
 }
 
@@ -61,6 +61,18 @@ export const AUTH_COPY = {
     submitting: 'Creating your account',
     switchPrompt: 'Already have an account?',
     switchAction: 'Log in',
+  },
+  forgotPassword: {
+    eyebrow: 'Account access',
+    title: 'Reset your password',
+    intro: 'Enter the email address on your account and we’ll send a reset link if it matches.',
+    visualLine: 'A fresh start, when you need one.',
+  },
+  resetPassword: {
+    eyebrow: 'Account access',
+    title: 'Choose a new password',
+    intro: 'Set a new password for your VESPER account.',
+    visualLine: 'Your place is still here.',
   },
   account: {
     eyebrow: 'Your account',

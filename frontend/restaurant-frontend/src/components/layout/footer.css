@@ -1,0 +1,68 @@
+.footer-brand-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 4);
+  padding-bottom: calc(var(--spacing) * 8);
+}
+
+.footer-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--spacing) * 8) calc(var(--spacing) * 5);
+  border-top: var(--hairline) solid var(--color-line);
+  padding-top: calc(var(--spacing) * 8);
+}
+
+.footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 3);
+  margin-top: calc(var(--spacing) * 8);
+  border-top: var(--hairline) solid var(--color-line);
+  padding-top: calc(var(--spacing) * 4);
+}
+
+.footer-wordmark {
+  overflow: hidden;
+  border-top: var(--hairline) solid var(--color-line);
+}
+
+.footer-wordmark__container {
+  container-type: inline-size;
+  padding-top: calc(var(--spacing) * 8);
+  padding-bottom: calc(var(--spacing) * 10);
+}
+
+.footer-wordmark__letters {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: var(--footer-wordmark-size);
+  line-height: var(--leading-footer-wordmark);
+  letter-spacing: var(--tracking-footer-wordmark);
+  color: var(--color-ink);
+  user-select: none;
+}
+
+.footer-wordmark__mask {
+  display: block;
+  overflow: hidden;
+}
+
+.footer-wordmark__letter {
+  display: inline-block;
+  transform-origin: center bottom;
+}
+
+@media (min-width: 48rem) {
+  .footer-columns {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: calc(var(--spacing) * 8);
+  }
+}

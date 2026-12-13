@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 
 import { useAuth } from '../auth/useAuth.js'
 import { AuthLayout } from '../components/auth/AuthLayout.jsx'
@@ -56,12 +56,10 @@ export default function Login() {
             required
             error={fieldErrors.password}
           />
-          {/* Not built yet: shown as a disabled link so nobody expects it to work. */}
-          <p className="mt-3 text-small text-ink-faint">
-            <a role="link" aria-disabled="true" className="cursor-not-allowed underline underline-offset-4">
+          <p className="mt-3 text-small">
+            <Link to="/forgot-password" className="min-h-touch inline-flex items-center text-ink-muted underline underline-offset-4 hover:text-signal">
               Forgot password?
-            </a>{' '}
-            Coming later.
+            </Link>
           </p>
         </div>
         <Button type="submit" disabled={submitting} aria-busy={submitting} className="w-full">

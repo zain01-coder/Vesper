@@ -10,7 +10,7 @@
     /* Keeps the layout from shifting when scrolling is locked or content is short. */
     scrollbar-gutter: stable;
     /* Focused fields and anchor targets never land underneath the floating nav. */
-    scroll-padding-top: var(--spacing-nav);
+    scroll-padding-top: var(--nav-h);
     scrollbar-color: var(--color-surface-3) var(--color-base);
     -webkit-text-size-adjust: 100%;
   }
@@ -43,6 +43,142 @@
 }
 
 @layer components {
+  .operator-main {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .operator-page-label {
+    margin: 0;
+    color: var(--color-ink-muted);
+    font-size: var(--text-micro);
+    line-height: var(--text-micro--line-height);
+    font-weight: 600;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  .operator-main h1 {
+    margin-block-start: calc(var(--spacing) * 2);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-heading);
+    font-weight: 600;
+    line-height: var(--text-heading--line-height);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .operator-main h2,
+  .operator-main h3 {
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-title);
+    font-weight: 600;
+    line-height: var(--text-title--line-height);
+  }
+
+  .operator-main h2.text-small {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+
+  .operator-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 4);
+    border-bottom: var(--hairline) solid var(--color-line);
+    padding-bottom: calc(var(--spacing) * 5);
+  }
+
+  .operator-page-title {
+    margin-block-start: calc(var(--spacing) * 2);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-heading);
+    font-weight: 600;
+    line-height: var(--text-heading--line-height);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .operator-page-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--spacing) * 4);
+    color: var(--color-ink-muted);
+    font-size: var(--text-small);
+  }
+
+  .operator-section-title {
+    margin: 0;
+    border-bottom: var(--hairline) solid var(--color-line);
+    padding-bottom: calc(var(--spacing) * 3);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-title);
+    font-weight: 600;
+    line-height: var(--text-title--line-height);
+  }
+
+  .kitchen-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: var(--hairline) solid var(--color-line);
+    background: var(--color-surface-1);
+  }
+
+  .kitchen-summary-item {
+    display: grid;
+    gap: calc(var(--spacing) * 1);
+    min-width: 0;
+    padding: calc(var(--spacing) * 3);
+    color: var(--color-ink-muted);
+    font-size: var(--text-small);
+  }
+
+  .kitchen-summary-item + .kitchen-summary-item {
+    border-left: var(--hairline) solid var(--color-line);
+  }
+
+  .kitchen-summary-item strong {
+    color: var(--color-ink);
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    overflow-wrap: anywhere;
+  }
+
+  .kitchen-lane {
+    min-width: 0;
+    min-height: var(--spacing-kitchen-lane);
+    border: var(--hairline) solid var(--color-line-strong);
+    background: var(--color-surface-1);
+    padding: calc(var(--spacing) * 4);
+  }
+
+  .kitchen-empty {
+    display: grid;
+    min-height: var(--spacing-kitchen-empty);
+    place-items: center;
+    color: var(--color-ink-muted);
+    text-align: center;
+  }
+
+  .kitchen-ticket {
+    min-width: 0;
+    border: var(--hairline) solid var(--color-line);
+    background: var(--color-surface-2);
+    padding: calc(var(--spacing) * 4);
+  }
+
+  @media (max-width: 48rem) {
+    .kitchen-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kitchen-summary-item:nth-child(3) { border-left: 0; border-top: var(--hairline) solid var(--color-line); }
+    .kitchen-summary-item:nth-child(4) { border-top: var(--hairline) solid var(--color-line); }
+    .kitchen-lane { min-height: var(--spacing-kitchen-lane-mobile); }
+    .operator-page-meta { display: flex; gap: calc(var(--spacing) * 3); }
+  }
+
   /* Small uppercase label used for eyebrows, tags and frame captions. */
   .label {
     font-size: var(--text-micro);

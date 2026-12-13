@@ -10,7 +10,7 @@ import { PhotoFrame } from '../ui/PhotoFrame.jsx'
  */
 export function AuthLayout({ eyebrow, title, intro, visualLine, switchTo, children }) {
   return (
-    <Container as="section" className="swap-in grid min-h-svh pt-nav lg:grid-cols-12">
+    <Container as="section" className="swap-in grid min-h-svh lg:grid-cols-12">
       <div className="flex flex-col justify-center py-12 lg:col-[1/6] lg:py-16">
         <div className="w-full max-w-md">
           <p className="label text-ink-muted">{eyebrow}</p>

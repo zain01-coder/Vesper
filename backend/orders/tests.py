@@ -28,6 +28,13 @@ DELIVERY_FEE = Decimal('200.00')
 FREE_DELIVERY_FROM = Decimal('3000.00')
 
 
+class KitchenSeedCommandTests(APITestCase):
+    @override_settings(DEBUG=False)
+    def test_kitchen_seed_command_refuses_to_run_when_debug_is_false(self):
+        with self.assertRaisesRegex(CommandError, 'only runs when DEBUG is true'):
+            call_command('seed_kitchen_orders', stdout=StringIO())
+
+
 class OrdersTestCase(APITestCase):
     @classmethod
     def setUpTestData(cls):
@@ -116,8 +123,11 @@ class OrdersTestCase(APITestCase):
 
     def set_status(self, order, to_status, user):
         self.client.force_authenticate(user)
+        payload = {'status': to_status}
+        if to_status == S.CANCELLED and user.role in ('manager', 'admin'):
+            payload['reason'] = 'Test cancellation reason'
         return self.client.post(
-            reverse('orders:status', args=[order.id]), {'status': to_status}, format='json'
+            reverse('orders:status', args=[order.id]), payload, format='json'
         )
 
 
@@ -188,6 +198,33 @@ class QuoteTests(OrdersTestCase):
 
 
 class PlaceOrderTests(OrdersTestCase):
+    def test_unverified_customer_can_order_when_verification_is_optional(self):
+        settings = RestaurantSettings.load()
+        settings.require_verified_email_to_order = False
+        settings.save()
+        self.assertFalse(self.customer.email_verified)
+        response = self.place(key='email-optional')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_unverified_customer_is_told_how_to_verify_when_setting_is_enabled(self):
+        settings = RestaurantSettings.load()
+        settings.require_verified_email_to_order = True
+        settings.save()
+        self.assertFalse(self.customer.email_verified)
+        response = self.place(key='email-required')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertIn('Verify your email address', response.data['error']['message'])
+        self.assertIn('request a new verification email', response.data['error']['message'])
+
+    def test_verified_customer_can_order_when_verification_is_required(self):
+        settings = RestaurantSettings.load()
+        settings.require_verified_email_to_order = True
+        settings.save()
+        self.customer.email_verified = True
+        self.customer.save(update_fields=('email_verified',))
+        response = self.place(key='email-verified')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
     def test_order_totals_match_the_quote(self):
         quote = self.quote().data
         response = self.place()
@@ -406,7 +443,7 @@ class StatusFlowTests(OrdersTestCase):
                 order = self.make_order(order_type, S.READY)
                 self.assertEqual(
                     self.set_status(order, S.OUT_FOR_DELIVERY, self.manager).status_code,
-                    status.HTTP_409_CONFLICT,
+                    status.HTTP_400_BAD_REQUEST,
                 )
                 self.assertEqual(
                     self.set_status(order, S.COMPLETED, self.manager).status_code,
@@ -430,7 +467,7 @@ class StatusFlowTests(OrdersTestCase):
             with self.subTest(order_type=order_type, move=f'{from_status}->{to_status}'):
                 order = self.make_order(order_type, from_status)
                 response = self.set_status(order, to_status, self.admin)
-                self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
                 self.assertEqual(response.data['error']['code'], 'illegal_transition')
                 order.refresh_from_db()
                 self.assertEqual(order.status, from_status)
@@ -443,6 +480,8 @@ class StatusFlowTests(OrdersTestCase):
 
     def test_kitchen_can_only_do_its_two_transitions(self):
         allowed = {(S.CONFIRMED, S.PREPARING), (S.PREPARING, S.READY)}
+        if not RestaurantSettings.load().auto_confirm_orders:
+            allowed.add((S.PLACED, S.CONFIRMED))
         for from_status in (S.PLACED, S.CONFIRMED, S.PREPARING, S.READY, S.OUT_FOR_DELIVERY):
             for to_status in flow.legal_transitions(from_status, OrderType.DELIVERY):
                 with self.subTest(move=f'{from_status}->{to_status}'):
@@ -501,11 +540,12 @@ class StatusFlowTests(OrdersTestCase):
                 later.refresh_from_db()
                 self.assertEqual(later.status, from_status)
 
-    def test_cancelling_twice_is_rejected(self):
+    def test_cancelling_twice_is_idempotent(self):
         order = self.make_order()
         self.client.post(reverse('orders:cancel', args=[order.id]))
         again = self.client.post(reverse('orders:cancel', args=[order.id]))
-        self.assertEqual(again.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(again.status_code, status.HTTP_200_OK)
+        self.assertEqual(OrderStatusEvent.objects.filter(order=order, to_status=S.CANCELLED).count(), 1)
 
     def test_status_endpoint_returns_404_for_a_missing_order(self):
         self.client.force_authenticate(self.manager)
@@ -633,3 +673,239 @@ class AdvanceOrderCommandTests(OrdersTestCase):
         self.run_command(str(order.id), '--to', 'cancelled')
         order.refresh_from_db()
         self.assertEqual(order.status, S.CANCELLED)
+
+class KitchenEndpointTests(OrdersTestCase):
+    def test_late_flag_and_auto_confirm_flow(self):
+        settings = RestaurantSettings.load()
+        settings.target_prep_minutes = 30
+        settings.auto_confirm_orders = False
+        settings.save()
+        late = self.make_order(status_=S.CONFIRMED)
+        Order.objects.filter(pk=late.pk).update(created_at=timezone.now() - timedelta(minutes=31))
+        self.client.force_authenticate(self.kitchen)
+        rows = self.client.get(reverse('orders:kitchen-list')).data['results']
+        self.assertTrue(next(row for row in rows if row['order_number'] == late.id)['is_late'])
+        settings.auto_confirm_orders = True
+        settings.save()
+        self.client.force_authenticate(self.customer)
+        placed = self.place(order_type='takeaway', address=None)
+        self.assertEqual(placed.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(placed.data['status'], S.CONFIRMED)
+        events = OrderStatusEvent.objects.filter(order_id=placed.data['id']).order_by('id')
+        self.assertEqual(list(events.values_list('from_status','to_status')), [('',S.PLACED),(S.PLACED,S.CONFIRMED)])
+
+    def test_kitchen_response_contains_only_board_fields(self):
+        order = self.make_order(status_=S.CONFIRMED)
+        from .models import OrderItem
+        OrderItem.objects.create(order=order, name='Test dish', unit_price=Decimal('100.00'), quantity=2,
+                                 note='No onions', line_total=Decimal('200.00'))
+        self.client.force_authenticate(self.kitchen)
+        response = self.client.get(reverse('orders:kitchen-list'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        row = response.data['results'][0]
+        self.assertEqual(set(row), {'order_number', 'items', 'order_type', 'status', 'placed_at', 'is_late'})
+        self.assertEqual(set(row['items'][0]), {'name', 'quantity', 'note'})
+        self.assertEqual(row['order_number'], order.id)
+
+    def test_kitchen_permissions_and_idempotent_status_change(self):
+        path = reverse('orders:kitchen-list')
+        self.client.force_authenticate(self.customer)
+        self.assertEqual(self.client.get(path).status_code, status.HTTP_403_FORBIDDEN)
+        self.client.force_authenticate(self.manager)
+        self.assertEqual(self.client.get(path).status_code, status.HTTP_200_OK)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.get(path).status_code, status.HTTP_200_OK)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get(path).status_code, status.HTTP_401_UNAUTHORIZED)
+        order = self.make_order(status_=S.CONFIRMED)
+        self.client.force_authenticate(self.kitchen)
+        data = {'status': 'preparing', 'from_status': 'confirmed'}
+        status_url = reverse('orders:status', args=[order.id])
+        first = self.client.post(status_url, data, format='json')
+        second = self.client.post(status_url, data, format='json')
+        self.assertEqual(first.status_code, status.HTTP_200_OK)
+        self.assertEqual(second.status_code, status.HTTP_200_OK)
+        self.assertEqual(OrderStatusEvent.objects.filter(order=order, to_status=S.PREPARING).count(), 1)
+        event = OrderStatusEvent.objects.get(order=order, to_status=S.PREPARING)
+        self.assertEqual(event.changed_by, self.kitchen)
+
+    def test_kitchen_may_confirm_only_when_manual_confirmation_enabled(self):
+        order = self.make_order()
+        self.client.force_authenticate(self.kitchen)
+        url = reverse('orders:status', args=[order.id])
+        response = self.client.post(url, {'status': 'confirmed', 'from_status': 'placed'}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        settings = RestaurantSettings.load()
+        settings.auto_confirm_orders = True
+        settings.save()
+        another = self.make_order()
+        response = self.client.post(reverse('orders:status', args=[another.id]), {'status': 'confirmed'}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+class AdminOrdersEndpointTests(OrdersTestCase):
+    def setUp(self):
+        self.client.force_authenticate(self.manager)
+
+    def test_filters_search_pagination_history_and_permissions(self):
+        first = self.make_order(status_=S.CONFIRMED)
+        first.total = Decimal('1200.00')
+        first.save(update_fields=['total'])
+        second = self.make_order(order_type='takeaway', status_=S.READY)
+        second.total = Decimal('2500.00')
+        second.save(update_fields=['total'])
+        OrderStatusEvent.objects.create(order=first, from_status=S.PLACED, to_status=S.CONFIRMED, changed_by=self.manager)
+        url = reverse('orders:admin-list')
+        filtered = self.client.get(url, {'status': 'confirmed', 'order_type': 'delivery', 'min_total': '1000', 'max_total': '1300', 'search': 'customer'})
+        self.assertEqual(filtered.status_code, status.HTTP_200_OK)
+        self.assertEqual([row['id'] for row in filtered.data['results']], [first.id])
+        self.assertEqual(filtered.data['results'][0]['customer_name'], 'customer')
+        self.assertEqual(self.client.get(url, {'status': 'bad'}).status_code, status.HTTP_400_BAD_REQUEST)
+        paged = self.client.get(url, {'page_size': 1})
+        self.assertEqual(len(paged.data['results']), 1)
+        self.assertIsNotNone(paged.data['next'])
+        from datetime import datetime, time, timedelta
+        from zoneinfo import ZoneInfo
+        from django.utils import timezone
+        today = timezone.localdate()
+        yesterday = today - timedelta(days=1)
+        old_at = timezone.make_aware(datetime.combine(yesterday, time(23, 30)), ZoneInfo('Asia/Karachi'))
+        new_at = timezone.make_aware(datetime.combine(today, time(0, 30)), ZoneInfo('Asia/Karachi'))
+        Order.objects.filter(pk=first.pk).update(created_at=old_at)
+        Order.objects.filter(pk=second.pk).update(created_at=new_at)
+        dated = self.client.get(url, {'date_from':yesterday.isoformat(),'date_to':yesterday.isoformat()})
+        self.assertEqual([row['id'] for row in dated.data['results']], [first.id])
+        detail = self.client.get(reverse('orders:admin-detail', args=[first.id]))
+        self.assertEqual(detail.status_code, status.HTTP_200_OK)
+        self.assertEqual(detail.data['events'][0]['to_status'], 'confirmed')
+        self.assertEqual(detail.data['customer']['email'], self.customer.email)
+        self.client.force_authenticate(self.customer)
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_403_FORBIDDEN)
+        self.client.force_authenticate(self.kitchen)
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_list_query_count_is_bounded(self):
+        self.make_order()
+        with self.assertNumQueries(3):
+            response = self.client.get(reverse('orders:admin-list'))
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_cancel_reason_required_and_stale_request_conflicts(self):
+        order = self.make_order()
+        url = reverse('orders:status', args=[order.id])
+        missing_reason = self.client.post(url, {'status': 'cancelled'}, format='json')
+        self.assertEqual(missing_reason.status_code, status.HTTP_400_BAD_REQUEST)
+        cancelled = self.client.post(url, {'status': 'cancelled', 'reason': 'Guest requested'}, format='json')
+        self.assertEqual(cancelled.status_code, status.HTTP_200_OK)
+        order.refresh_from_db()
+        self.assertEqual(order.cancellation_reason, 'Guest requested')
+        stale_order = self.make_order()
+        stale_url = reverse('orders:status', args=[stale_order.id])
+        self.client.post(stale_url, {'status': 'confirmed', 'from_status': 'placed'}, format='json')
+        self.client.post(stale_url, {'status': 'preparing', 'from_status': 'confirmed'}, format='json')
+        stale = self.client.post(stale_url, {'status': 'confirmed', 'from_status': 'placed'}, format='json')
+        self.assertEqual(stale.status_code, status.HTTP_409_CONFLICT)
+
+class RestaurantConfigurationTests(OrdersTestCase):
+    def test_public_settings_are_minimal_and_only_admin_can_change_them(self):
+        self.client.force_authenticate(None)
+        public = self.client.get('/api/settings/')
+        self.assertEqual(public.status_code, status.HTTP_200_OK)
+        self.assertEqual(set(public.data), {'restaurant_name','is_accepting_orders','delivery_fee','free_delivery_threshold','tax_rate'})
+        self.client.force_authenticate(self.manager)
+        self.assertEqual(self.client.put('/api/settings/', {}, format='json').status_code, status.HTTP_403_FORBIDDEN)
+        self.client.force_authenticate(self.admin)
+        current = self.client.get('/api/settings/').data
+        current.update({'tax_rate':'1.2000'})
+        self.assertEqual(self.client.put('/api/settings/', current, format='json').status_code, status.HTTP_400_BAD_REQUEST)
+        current.update({'tax_rate':'0.1200','delivery_fee':'375.00','free_delivery_threshold':'5000.00','restaurant_name':'VESPER Test','contact_phone':'03001234567','target_prep_minutes':40,'is_accepting_orders':True,'auto_confirm_orders':False})
+        saved = self.client.put('/api/settings/', current, format='json')
+        self.assertEqual(saved.status_code, status.HTTP_200_OK)
+        self.assertEqual(saved.data['delivery_fee'],'375.00')
+        current['delivery_fee'] = '-1.00'
+        self.assertEqual(self.client.put('/api/settings/', current, format='json').status_code, status.HTTP_400_BAD_REQUEST)
+        current['delivery_fee'] = '375.00'
+        current['target_prep_minutes'] = 0
+        self.assertEqual(self.client.put('/api/settings/', current, format='json').status_code, status.HTTP_400_BAD_REQUEST)
+        current['target_prep_minutes'] = 40
+        current['contact_phone'] = 'not-a-phone'
+        self.assertEqual(self.client.put('/api/settings/', current, format='json').status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_changed_quote_affects_new_orders_but_not_existing_orders(self):
+        old_response = self.place()
+        self.assertEqual(old_response.status_code, status.HTTP_201_CREATED)
+        old_id = old_response.data['id']
+        old_total = old_response.data['total']
+        RestaurantSettings.objects.update(delivery_fee=Decimal('50.00'), tax_rate=Decimal('0.05'))
+        quote = self.quote()
+        self.assertEqual(quote.data['delivery_fee'],'50.00')
+        self.assertEqual(quote.data['tax'],'122.50')
+        new_response = self.place()
+        self.assertEqual(new_response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(new_response.data['total'],'2622.50')
+        old_order = Order.objects.get(pk=old_id)
+        self.assertEqual(str(old_order.total),old_total)
+
+    def test_closed_restaurant_rejects_quote_and_order_creation(self):
+        RestaurantSettings.objects.update(is_accepting_orders=False)
+        quote = self.quote()
+        self.assertFalse(quote.data['can_order'])
+        response = self.place()
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(response.data['error']['code'],'not_accepting_orders')
+
+from datetime import date, datetime, time, timedelta
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
+from django.utils import timezone
+
+class DashboardEndpointTests(OrdersTestCase):
+    def setUp(self):
+        self.client.force_authenticate(self.manager)
+
+    def place_at(self, created, *, total, status_=S.COMPLETED, name='Snapshot dish', quantity=1):
+        order = self.make_order(status_=status_)
+        Order.objects.filter(pk=order.pk).update(created_at=created, total=total)
+        from .models import OrderItem
+        OrderItem.objects.create(order=order, name=name, unit_price=total, quantity=quantity, line_total=total)
+        return order
+
+    def test_totals_cancelled_exclusion_status_top_items_and_karachi_midnight(self):
+        today = timezone.localdate()
+        yesterday = today - timedelta(days=1)
+        zone = ZoneInfo('Asia/Karachi')
+        late_yesterday = timezone.make_aware(datetime.combine(yesterday, time(23, 30)), zone)
+        early_today = timezone.make_aware(datetime.combine(today, time(0, 30)), zone)
+        self.place_at(late_yesterday, total=Decimal('40.00'), name='Midnight meal')
+        self.place_at(early_today, total=Decimal('100.00'), name='Samosa', quantity=3)
+        self.place_at(early_today + timedelta(minutes=1), total=Decimal('200.00'), name='Samosa', quantity=2, status_=S.READY)
+        self.place_at(early_today + timedelta(minutes=2), total=Decimal('900.00'), name='Cancelled food', status_=S.CANCELLED)
+        response = self.client.get(reverse('orders:dashboard'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['today_sales'],'300.00')
+        self.assertEqual(response.data['today_orders'],2)
+        self.assertEqual(response.data['average_order_value'],'150.00')
+        self.assertEqual(response.data['top_items'],[{'name':'Samosa','quantity':5}])
+        self.assertEqual(len(response.data['last_7_days']),7)
+        self.assertEqual(response.data['last_7_days'][-1]['sales'],'300.00')
+
+    def test_empty_dashboard_day_is_zeroed_and_permissions_are_enforced(self):
+        tomorrow = timezone.localdate() + timedelta(days=1)
+        start = timezone.make_aware(datetime.combine(tomorrow,time.min), ZoneInfo('Asia/Karachi'))
+        end = start + timedelta(days=1)
+        with patch('orders.dashboard.karachi_day_window', return_value=(tomorrow,start,end)):
+            response = self.client.get(reverse('orders:dashboard'))
+        self.assertEqual(response.status_code,status.HTTP_200_OK)
+        self.assertEqual(response.data['today_sales'],'0.00')
+        self.assertEqual(response.data['today_orders'],0)
+        self.assertEqual(response.data['average_order_value'],'0.00')
+        self.assertEqual(response.data['last_7_days'][-1]['sales'],'0.00')
+        self.client.force_authenticate(self.customer)
+        self.assertEqual(self.client.get(reverse('orders:dashboard')).status_code,status.HTTP_403_FORBIDDEN)
+        self.client.force_authenticate(self.kitchen)
+        self.assertEqual(self.client.get(reverse('orders:dashboard')).status_code,status.HTTP_403_FORBIDDEN)
+
+    def test_dashboard_query_count_is_bounded(self):
+        self.place_at(timezone.now(),total=Decimal('25.00'))
+        with self.assertNumQueries(7):
+            response=self.client.get(reverse('orders:dashboard'))
+            self.assertEqual(response.status_code,status.HTTP_200_OK)

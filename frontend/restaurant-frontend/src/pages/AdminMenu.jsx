@@ -33,7 +33,7 @@ export default function AdminMenu() {
   async function addCategory(event) { event.preventDefault(); setCategoryError(''); try { const slug = categoryName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); await adminMenu.createCategory({ name: categoryName.trim(), slug }); setCategoryName(''); await load() } catch (e) { setCategoryError(e.fields ? Object.values(e.fields).flat().join(' ') : e.message) } }
   async function removeCategory(category) { if (!window.confirm(`Delete ${category.name}?`)) return; setCategoryError(''); try { await adminMenu.deleteCategory(category.id); await load() } catch (e) { setCategoryError(e.fields ? Object.values(e.fields).flat().join(' ') : e.message) } }
   return <>
-    <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="label text-ink-muted">Admin / Menu</p><h1 className="mt-2 font-display text-heading">Menu management</h1></div><Button to="/admin/menu/new">Add menu item</Button></div>
+    <div className="flex flex-wrap items-end justify-between gap-4"><div><h1>Menu management</h1></div><Button to="/admin/menu/new">Add menu item</Button></div>
     {location.state?.message && <p role="status" className="mt-4 border border-line-strong p-3 text-small">{location.state.message}</p>}
     {error && <p role="alert" className="mt-5 border border-danger p-4 text-small">{error} <button onClick={load} className="ml-3 underline">Retry</button></p>}
     {categoryError && <p role="alert" className="mt-4 border border-danger p-3 text-small">{categoryError}</p>}

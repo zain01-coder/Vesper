@@ -14,7 +14,7 @@ export function RequireAuth() {
 
   if (status === 'loading') {
     return (
-      <Container className="pt-nav">
+      <Container>
         <div role="status" className="py-section">
           <span className="sr-only">Checking your session</span>
           <div className="skeleton h-10 w-2/5" />

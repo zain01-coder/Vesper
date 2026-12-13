@@ -22,7 +22,7 @@ export default function AdminMenuItem() {
   async function deleteItem() { if(!window.confirm('Delete this menu item?'))return; setSubmitting(true);try{await adminMenu.deleteItem(id);navigate('/admin/menu',{replace:true})}catch(e){setError(e.fields?Object.values(e.fields).flat().join(' '):e.message)}finally{setSubmitting(false)} }
   const errorFor = (name) => fieldErrors[name] ? <span className="mt-1 block text-small text-danger">{Array.isArray(fieldErrors[name])?fieldErrors[name].join(' '):fieldErrors[name]}</span> : null
   if(loading)return <p role="status">Loading item editor…</p>
-  return <><Link to="/admin/menu" className="text-small text-ink-muted underline">Back to menu</Link><h1 className="mt-4 font-display text-heading">{editing?'Edit item':'New item'}</h1>
+  return <><h1>{editing?'Edit item':'New item'}</h1><Link to="/admin/menu" className="mt-3 inline-flex text-small text-ink-muted underline">Back to menu</Link>
     {error && <p role="alert" className="mt-5 border border-danger p-4 text-small">{error}</p>}{location.state?.message&&<p role="status" className="mt-4">{location.state.message}</p>}
     {categories.length===0?<Surface className="mt-6 p-5"><p>Create a category before adding a menu item.</p></Surface>:<form onSubmit={submit} className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
       <Surface className="grid gap-5 p-5 sm:p-7">

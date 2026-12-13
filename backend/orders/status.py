@@ -6,7 +6,8 @@ The order status flow. This module is the ONLY place that defines it.
     any status before the end                 -> cancelled
 
 Who may do what:
-    kitchen          confirmed -> preparing, preparing -> ready
+    kitchen          placed -> confirmed only when auto-confirm is off;
+                     confirmed -> preparing, preparing -> ready
     manager, admin   any legal transition
     customer         placed -> cancelled, on their own order only
 
@@ -57,7 +58,7 @@ _ORDER_TYPES_FOR_STATUS = {
     S.COMPLETED: frozenset({OrderType.TAKEAWAY, OrderType.DINE_IN}),
 }
 
-_KITCHEN_TRANSITIONS = frozenset({(S.CONFIRMED, S.PREPARING), (S.PREPARING, S.READY)})
+_KITCHEN_TRANSITIONS = frozenset({(S.PLACED, S.CONFIRMED), (S.CONFIRMED, S.PREPARING), (S.PREPARING, S.READY)})
 _CUSTOMER_TRANSITIONS = frozenset({(S.PLACED, S.CANCELLED)})
 _ANY_LEGAL_TRANSITION_ROLES = frozenset({Role.MANAGER, Role.ADMIN})
 
@@ -103,6 +104,9 @@ def role_may_transition(role, from_status, to_status, *, is_owner):
     if role in _ANY_LEGAL_TRANSITION_ROLES:
         return True
     if role == Role.KITCHEN:
+        if (from_status, to_status) == (S.PLACED, S.CONFIRMED):
+            from core.models import RestaurantSettings
+            return not RestaurantSettings.load().auto_confirm_orders
         return (from_status, to_status) in _KITCHEN_TRANSITIONS
     if role == Role.CUSTOMER:
         return is_owner and (from_status, to_status) in _CUSTOMER_TRANSITIONS

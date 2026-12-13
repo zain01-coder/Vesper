@@ -205,7 +205,7 @@ export default function Order() {
   const { state } = useLocation()
 
   return (
-    <Container className="swap-in min-h-svh pt-nav pb-section">
+    <Container className="swap-in min-h-svh pb-section">
       <Tracking key={id} id={id} justPlaced={Boolean(state?.justPlaced)} />
     </Container>
   )

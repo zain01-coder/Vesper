@@ -97,6 +97,11 @@ async function loadUser() {
   return user
 }
 
+async function refreshUser() {
+  if (state.status !== 'authenticated') return null
+  return loadUser()
+}
+
 /** On page load: turn a stored refresh token back into a signed-in session. */
 async function restore() {
   const token = await refreshAccessToken()
@@ -150,6 +155,7 @@ export const session = {
   login,
   register,
   logout,
+  refreshUser,
   acknowledgeSignOut,
   getState: () => state,
   subscribe(listener) {

@@ -7,6 +7,8 @@ urlpatterns = [
     path('api/auth/', include('accounts.urls')),
     path('api/menu/', include('menu.urls')),
     path('api/orders/', include('orders.urls')),
+    path('api/settings/', include('core.urls')),
+    path('api/reservations/', include('reservations.urls')),
     path('api/reports/', include('orders.report_urls')),
 ]
 

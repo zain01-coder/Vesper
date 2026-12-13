@@ -30,18 +30,26 @@ function HighlightsSkeleton() {
 
 function HighlightsList({ items }) {
   const [feature, ...rest] = items
+  const featurePhoto =
+    feature.image_url ||
+    (feature.name.startsWith('DEV SAMPLE')
+      ? '/images/pexels-jack-baghel-2199968-20371525.jpg'
+      : null)
+  const featurePhotoSubject = feature.image_url
+    ? feature.name
+    : 'Grilled chicken with lemon, onion, herbs and chutney'
   return (
     <div className="swap-in">
       <article>
         <TiltCard>
-          {feature.image_url ? <PhotoFrame
-            subject={feature.name}
+          {featurePhoto ? <PhotoFrame
+            subject={featurePhotoSubject}
             shot="Overhead or 45 degree, same dark grade as the hero. 16:9 crop."
-            src={feature.image_url}
-            width={1600}
-            height={900}
+            src={featurePhoto}
+            width={feature.image_url ? 1600 : 6336}
+            height={feature.image_url ? 900 : 9504}
             loading="lazy"
-            className="aspect-16/9"
+            className="aspect-16/9 w-full"
           /> : <div role="img" aria-label={`${feature.name}, no photo available`} className="flex aspect-16/9 items-center justify-center border border-line bg-surface-1"><span className="font-display text-title text-ink-muted">{feature.name}</span></div>}
         </TiltCard>
         <div className="flex items-baseline gap-4 pt-5">
@@ -122,7 +130,7 @@ function Reservations() {
     <section
       id="reservations"
       aria-labelledby="reservations-heading"
-      className="scroll-mt-nav pb-section"
+      className="scroll-mt-[var(--nav-h)] pb-section"
     >
       <Container>
         <Surface className="grid lg:grid-cols-12">
@@ -137,15 +145,21 @@ function Reservations() {
               {copy.heading}
             </h2>
             <p className="mt-5 max-w-prose text-lead text-ink-muted">{copy.body}</p>
-            <Button to="/menu" variant="ghost" className="mt-8">
+            <Button to="/reservations/new" className="mt-8">
               {copy.action}
             </Button>
           </div>
-          <PhotoFrame
-            subject="The dining room at dusk"
-            shot="Wide interior, tables set, low light, no guests facing camera."
-            className="m-6 mt-0 aspect-4/3 md:m-10 md:mt-0 lg:col-[8/13] lg:m-3 lg:aspect-auto"
-          />
+          <div className="m-6 mt-0 aspect-4/3 overflow-hidden rounded-frame md:m-10 md:mt-0 lg:col-[8/13] lg:m-3 lg:aspect-auto">
+            <PhotoFrame
+              subject="A warmly lit dining room with tables set for dinner"
+              shot="Warmly lit restaurant interior, tables set for dinner."
+              src="/images/pexels-hernan-santarelli-4166599-11794317.jpg"
+              width={2073}
+              height={3110}
+              loading="lazy"
+              className="size-full"
+            />
+          </div>
         </Surface>
       </Container>
     </section>

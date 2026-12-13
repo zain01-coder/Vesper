@@ -15,5 +15,6 @@ export function useAuth() {
     login: session.login,
     register: session.register,
     logout: session.logout,
+    refreshUser: session.refreshUser,
   }
 }

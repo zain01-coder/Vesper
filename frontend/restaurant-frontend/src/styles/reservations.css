@@ -1,0 +1,36 @@
+.reservation-ticket {
+  position: relative;
+  color: var(--color-paper-ink);
+  background-color: var(--color-paper);
+  background-image: var(--texture-grain);
+  background-blend-mode: multiply;
+  box-shadow: var(--shadow-ticket);
+}
+
+.reservation-ticket::before,
+.reservation-ticket::after {
+  position: absolute;
+  top: 50%;
+  width: calc(var(--spacing) * 3);
+  height: calc(var(--spacing) * 6);
+  content: '';
+  background: var(--color-base);
+  border: var(--hairline) solid var(--color-line);
+  border-radius: var(--radius-pill);
+  transform: translateY(-50%);
+}
+
+.reservation-ticket::before {
+  left: calc(var(--spacing) * -2);
+}
+
+.reservation-ticket::after {
+  right: calc(var(--spacing) * -2);
+}
+
+@media print {
+  .reservation-ticket {
+    box-shadow: none;
+    print-color-adjust: exact;
+  }
+}

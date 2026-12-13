@@ -74,6 +74,11 @@ export function AccountMenu({ user, className, ...rest }) {
           <Link to="/orders" className={ITEM} onClick={() => setOpen(false)}>
             Orders
           </Link>
+          {user.role === 'customer' && (
+            <Link to="/reservations" className={ITEM} onClick={() => setOpen(false)}>
+              My reservations
+            </Link>
+          )}
           <Link to="/account" className={ITEM} onClick={() => setOpen(false)}>
             Account
           </Link>

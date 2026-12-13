@@ -99,7 +99,7 @@ export default function Cart() {
 
   if (lines.length === 0) {
     return (
-      <Container className="swap-in min-h-svh pt-nav pb-section">
+      <Container className="swap-in min-h-svh pb-section">
         <h1 className="pt-12 font-display text-heading text-ink md:pt-20">{CART_COPY.heading}</h1>
         <Surface className="mt-8 max-w-xl p-6">
           <p className="text-item font-semibold text-ink">{CART_COPY.emptyTitle}</p>
@@ -117,7 +117,7 @@ export default function Cart() {
   const blocked = quote ? blockedReason(quote) : null
 
   return (
-    <Container className="swap-in min-h-svh pt-nav pb-section">
+    <Container className="swap-in min-h-svh pb-section">
       <header className="pt-12 pb-8 md:pt-20">
         <h1 className="font-display text-heading text-ink">{CART_COPY.heading}</h1>
         <p className="mt-3 text-lead text-ink-muted">

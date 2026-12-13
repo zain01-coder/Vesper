@@ -19,12 +19,11 @@ import {
   counterScale,
 } from './heroScene.js'
 
-/*
- * The hero photograph. No photo exists yet, so the frame shows a labelled slot.
- * When the real file is in public/images/, set:
- *   { src: '/images/hero-karahi.jpg', width: 1600, height: 2000 }
- */
-const HERO_PHOTO = null
+const HERO_PHOTO = {
+  src: '/images/pexels-mithulvarshan-8156645.jpg',
+  width: 2000,
+  height: 3000,
+}
 
 /** Start time of one entrance step. The schedule is at the top of hero.css. */
 const at = (name) => ({ '--enter-at': `var(--at-${name})` })
@@ -52,7 +51,7 @@ export function Hero() {
   const farX = useTransform(pointerX, [-0.5, 0.5], [FAR_POINTER_SHIFT_PX, -FAR_POINTER_SHIFT_PX])
 
   return (
-    <section ref={sectionRef} className="hero flex min-h-svh flex-col pt-nav" {...handlers}>
+    <section ref={sectionRef} className="hero flex min-h-[calc(100svh-var(--nav-h))] flex-col" {...handlers}>
       <Container className="relative flex flex-1 flex-col justify-end">
         <div className="hero__stage" style={{ perspective: PERSPECTIVE_PX }}>
           <motion.div className="hero__scene" style={{ rotateX, rotateY }}>
@@ -86,7 +85,7 @@ export function Hero() {
                     {...(HERO_PHOTO ?? {})}
                     data-hero-image={HERO_PHOTO ? '' : undefined}
                     labels="top"
-                    subject="Hero dish, Chicken Karahi at the pass"
+                    subject="Char-grilled chicken with lime and onion on a wire rack"
                     shot="45 degree hero, shallow focus, dark background, one warm key light. 4:5 crop."
                     className="size-full"
                   />

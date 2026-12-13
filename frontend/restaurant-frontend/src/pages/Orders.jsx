@@ -147,7 +147,7 @@ export default function Orders() {
   const page = Number.isInteger(requested) && requested > 0 ? requested : 1
 
   return (
-    <Container className="swap-in min-h-svh pt-nav pb-section">
+    <Container className="swap-in min-h-svh pb-section">
       <h1 className="pt-12 pb-8 font-display text-heading text-ink md:pt-20">{ORDERS_COPY.heading}</h1>
       <div className="max-w-4xl">
         <OrdersPage key={page} page={page} />

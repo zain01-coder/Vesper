@@ -376,6 +376,7 @@ class SeedDemoUsersTests(APITestCase):
         self.assertTrue(User.objects.filter(username='kitchen_demo', role='kitchen').exists())
         self.assertTrue(User.objects.filter(username='manager_demo', role='manager').exists())
         self.assertTrue(User.objects.filter(username='admin_demo', role='admin').exists())
+        self.assertTrue(User.objects.filter(username='customer_demo', role='customer').exists())
 
     @override_settings(DEBUG=True)
     def test_idempotent(self):

@@ -54,7 +54,7 @@ html[data-intro] {
 
   position: fixed;
   inset: 0;
-  z-index: var(--z-intro);
+  z-index: var(--z-toast);
   color: var(--color-ink);
   user-select: none;
 }

@@ -27,6 +27,8 @@ class User(AbstractUser):
 
     email = models.EmailField('email address', unique=True)
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.CUSTOMER)
+    email_verified = models.BooleanField(default=False)
+    token_version = models.PositiveIntegerField(default=0, editable=False)
 
     objects = UserManager()
 
@@ -65,3 +67,15 @@ class Address(models.Model):
 
     def __str__(self):
         return f'{self.label}: {self.line1}, {self.area}'
+
+
+class StaffAuditEvent(models.Model):
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    target = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='staff_audit_events')
+    field = models.CharField(max_length=20)
+    from_value = models.CharField(max_length=30)
+    to_value = models.CharField(max_length=30)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-created_at', '-id')

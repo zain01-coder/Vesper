@@ -17,10 +17,11 @@ export default function Account() {
     ['Name', name || 'Not added yet'],
     ['Username', user.username],
     ['Email', user.email],
+    ['Email status', user.email_verified ? 'Verified' : 'Not verified'],
   ]
 
   return (
-    <Container as="section" className="swap-in pt-nav">
+    <Container as="section" className="swap-in">
       <div className="max-w-2xl py-section">
         <p className="label text-ink-muted">{copy.eyebrow}</p>
         <h1 className="mt-4 font-display text-heading tracking-tight text-ink">{copy.title}</h1>

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 
 import { BRAND } from '../../content/placeholderCopy.js'
 import './intro.css'
@@ -18,13 +19,13 @@ function heroReady() {
   const displayFont = getComputedStyle(document.documentElement).getPropertyValue('--font-display')
   const tasks = [document.fonts.load(`400 1em ${displayFont}`, BRAND.name)]
   const image = document.querySelector('img[data-hero-image]')
-  if (image && !image.complete) {
-    tasks.push(
-      new Promise((resolve) => {
-        image.addEventListener('load', resolve, { once: true })
-        image.addEventListener('error', resolve, { once: true })
-      }),
-    )
+  if (image?.complete && image.naturalWidth === 0) {
+    tasks.push(Promise.reject(new Error('Hero image did not load')))
+  } else if (image && !image.complete) {
+    tasks.push(new Promise((resolve, reject) => {
+      image.addEventListener('load', resolve, { once: true })
+      image.addEventListener('error', () => reject(new Error('Hero image did not load')), { once: true })
+    }))
   }
   return Promise.all(tasks)
 }
@@ -40,83 +41,111 @@ function measureHorizon() {
 }
 
 export function Intro() {
+  const { pathname } = useLocation()
+  const hasStarted = useRef(false)
   const [phase, setPhase] = useState(PLAY_INTRO ? 'wait' : 'done')
   const [line, setLine] = useState(null)
   const [played, setPlayed] = useState(false)
 
   useEffect(() => {
-    if (!PLAY_INTRO) return undefined
+    // The brand entrance belongs to the initial Home visit only. In-app
+    // navigation must never restart an overlay on menu or operator screens.
+    if (!PLAY_INTRO || pathname !== '/' || hasStarted.current) {
+      delete document.documentElement.dataset.intro
+      setPhase('done')
+      return undefined
+    }
+    hasStarted.current = true
 
     const root = document.documentElement
-    const timers = []
-    let ending = false
-    let finished = false
-    root.dataset.intro = 'hold'
+    let disposed = false
+    let stopIntro = () => {}
 
-    const later = (fn, ms) => timers.push(window.setTimeout(fn, ms))
-    const stopListening = () => {
-      window.removeEventListener('keydown', skip)
-      window.removeEventListener('click', skip)
-    }
-    const finish = () => {
-      if (finished) return
-      finished = true
-      stopListening()
-      root.dataset.intro = 'done'
-      setPhase('done')
-    }
-    function skip() {
-      if (ending || finished) return
-      ending = true
-      stopListening()
-      timers.forEach(window.clearTimeout)
-      root.dataset.intro = 'fade'
-      setPhase('fade')
-      later(finish, FADE_MS)
-    }
-    const play = () => {
-      setLine(measureHorizon())
-      setPlayed(true)
-      setPhase('play')
+    // StrictMode runs effect setup/cleanup/setup in development. Delay activation
+    // one task so its simulated first setup is cancelled before consuming the intro.
+    const activation = window.setTimeout(() => {
+      if (disposed || hasStarted.current) return
+      hasStarted.current = true
+
+      const timers = []
+      let ending = false
+      let finished = false
+      root.dataset.intro = 'hold'
+
+      const later = (fn, ms) => timers.push(window.setTimeout(fn, ms))
+      const stopListening = () => {
+        window.removeEventListener('keydown', skip)
+        window.removeEventListener('click', skip)
+      }
+      const finish = (keepHorizon = true) => {
+        if (finished) return
+        finished = true
+        stopListening()
+        if (keepHorizon) root.dataset.intro = 'done'
+        else delete root.dataset.intro
+        setPhase('done')
+      }
+      function skip() {
+        if (ending || finished) return
+        ending = true
+        stopListening()
+        timers.forEach(window.clearTimeout)
+        root.dataset.intro = 'fade'
+        setPhase('fade')
+        later(() => finish(false), FADE_MS)
+      }
+      const play = () => {
+        setLine(measureHorizon())
+        setPlayed(true)
+        setPhase('play')
+        later(() => {
+          if (ending || finished) return
+          root.dataset.intro = 'reveal'
+          setPhase('reveal')
+        }, REVEAL_AT_MS)
+        later(finish, END_AT_MS)
+      }
+
+      let started = false
+      window.addEventListener('keydown', skip)
+      window.addEventListener('click', skip)
       later(() => {
-        if (ending || finished) return
-        root.dataset.intro = 'reveal'
-        setPhase('reveal')
-      }, REVEAL_AT_MS)
-      later(finish, END_AT_MS)
-    }
+        if (!started && !ending) skip()
+      }, READY_TIMEOUT_MS)
+      heroReady().then(
+        () => {
+          if (ending || finished) return
+          started = true
+          play()
+        },
+        () => {
+          // A failed font or image request is not ready; fade directly to the page.
+          if (!ending && !finished) skip()
+        },
+      )
 
-    let started = false
-    window.addEventListener('keydown', skip)
-    window.addEventListener('click', skip)
-    later(() => {
-      if (!started && !ending) skip()
-    }, READY_TIMEOUT_MS)
-    heroReady().then(
-      () => {
-        if (ending || finished) return
-        started = true
-        play()
-      },
-      () => {
-        // A failed font request is not ready; show the page without the reveal.
-        if (!ending && !finished) skip()
-      },
-    )
+      stopIntro = () => {
+        finished = true
+        stopListening()
+        timers.forEach(window.clearTimeout)
+        delete root.dataset.intro
+      }
+    }, 0)
 
     return () => {
-      finished = true
-      stopListening()
-      timers.forEach(window.clearTimeout)
-      root.dataset.intro = 'done'
+      disposed = true
+      window.clearTimeout(activation)
+      stopIntro()
     }
-  }, [])
+  }, [pathname])
 
-  if (phase === 'done') return null
+  if (pathname !== '/' || phase === 'done') return null
 
   return (
     <div
       className="intro"
+      role="group"
+      aria-label={BRAND.name}
       data-phase={phase}
       data-played={played ? '' : undefined}
       style={line ?? undefined}
@@ -124,7 +153,7 @@ export function Intro() {
       {played && (
         <>
           <div className="intro__sky">
-            <div className="intro__name" role="img" aria-label={BRAND.name}>
+            <div className="intro__name" aria-hidden="true">
               {[...BRAND.name].map((letter, index) => (
                 <span key={index} aria-hidden="true" className="intro__letter" style={{ '--i': index }}>
                   {letter}

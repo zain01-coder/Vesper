@@ -12,9 +12,9 @@ from django.http import StreamingHttpResponse
 from rest_framework.exceptions import ValidationError
 
 from .models import Order, OrderItem, OrderStatusEvent
+from .analytics import KARACHI, sales_orders
 from .status import OrderStatus
 
-KARACHI = ZoneInfo('Asia/Karachi')
 MAX_RANGE_DAYS = 366
 
 
@@ -41,11 +41,6 @@ def grouping(query_params):
 
 def orders_in_window(start_at, end_at):
     return Order.objects.filter(created_at__gte=start_at, created_at__lt=end_at)
-
-
-def sales_orders(start_at, end_at):
-    """Shared sales inclusion rule for report and dashboard comparisons."""
-    return orders_in_window(start_at, end_at).exclude(status=OrderStatus.CANCELLED)
 
 
 def _trunc(group):

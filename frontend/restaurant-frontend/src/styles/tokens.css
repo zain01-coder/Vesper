@@ -42,7 +42,12 @@
   --color-signal-hover: #ffe45c;
   --color-signal-ink: #0a0a0b;
   --color-danger: #ff8a7a;
-  --color-glass: rgb(17 17 19 / 0.72);
+  --color-glass: rgb(17 17 19 / 0.96);
+  --color-paper: #ece7db;
+  --color-paper-ink: #191919;
+  --color-paper-muted: #535149;
+  --color-paper-rule: rgb(25 25 25 / 0.2);
+  --color-dialog-backdrop: rgb(10 10 11 / 0.82);
 
   /* Type */
   --font-*: initial;
@@ -67,11 +72,14 @@
   --text-hero: clamp(2.75rem, 0.9rem + 7.2vw, 7.5rem);
   --text-hero--line-height: 0.96;
   --text-wordmark: clamp(2.5rem, 1.2rem + 6vw, 6rem);
+  --footer-wordmark-size: min(22cqi, 20rem);
+  --leading-footer-wordmark: 0.82;
 
   --tracking-*: initial;
   --tracking-tight: -0.015em;
   --tracking-label: 0.14em;
   --tracking-wordmark: 0.3em;
+  --tracking-footer-wordmark: -0.065em;
 
   /* Spacing: every p-*, m-*, gap-* utility is a multiple of this unit. */
   --spacing: 0.25rem;
@@ -80,6 +88,9 @@
   --spacing-nav: 5.5rem;
   --spacing-touch: 2.75rem;
   --spacing-hero-frame: min(60svh, 38rem);
+  --spacing-kitchen-lane: max(20rem, calc(100svh - 18rem));
+  --spacing-kitchen-lane-mobile: max(18rem, calc(100svh - 14rem));
+  --spacing-kitchen-empty: 14rem;
   --container-page: 80rem;
   --container-prose: 34rem;
 
@@ -98,6 +109,7 @@
   --shadow-lift:
     0 2px 2px rgb(0 0 0 / 0.55), 0 12px 20px rgb(0 0 0 / 0.4), 0 36px 64px rgb(0 0 0 / 0.45),
     inset 0 1px 0 var(--color-highlight);
+  --shadow-ticket: 0 1px 1px rgb(0 0 0 / 0.25), 0 8px 14px rgb(0 0 0 / 0.18), 0 24px 42px rgb(0 0 0 / 0.22);
 
   /* Motion */
   --ease-*: initial;
@@ -116,6 +128,7 @@
 }
 
 :root {
+  --nav-h: calc(var(--spacing-touch) + var(--spacing) * 7 + var(--hairline) * 2);
   --duration-micro: 160ms;
   --duration-ui: 240ms;
   --duration-enter: 600ms;
@@ -151,7 +164,10 @@
   --leader-dot: 1px;
   --leader-gap: 6px;
 
-  --z-nav: 40;
-  --z-skip-link: 60;
-  --z-intro: 100;
+  --z-content: 0;
+  --z-sticky-page: 20;
+  --z-header: 40;
+  --z-popover: 50;
+  --z-dialog: 60;
+  --z-toast: 70;
 }

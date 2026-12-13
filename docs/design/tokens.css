@@ -1,0 +1,85 @@
+/* premium-ui house tokens (Tailwind CSS v4). Copy to src/styles/tokens.css.
+   Fixed across projects: surfaces, lines, ink, accent, easing.
+   Set per project: the three font families. */
+@import "tailwindcss";
+
+@theme {
+  /* surfaces: each step lighter than the one below it */
+  --color-bg: #0b0b0d;
+  --color-surface-1: #101014;
+  --color-surface-2: #141418;
+  --color-surface-3: #1b1b21;
+
+  /* hairlines */
+  --color-line: rgb(255 255 255 / 0.09);
+  --color-line-strong: rgb(255 255 255 / 0.16);
+
+  /* ink. Muted and faint are solid colors that pass 4.5:1 on the base. */
+  --color-ink: #f1efe8;
+  --color-ink-muted: #a3a5ad;
+  --color-ink-faint: #8b8d96;
+
+  /* the one accent: signal yellow. Swap all three together for a brand color */
+  --color-accent: #f2d63a;
+  --color-accent-ink: #0b0b0d;
+  --color-accent-glow: rgb(242 214 58 / 0.18);
+
+  /* functional status colors only (late, ready). Never decorative. */
+  --color-warn: #ff7f6e;
+  --color-ok: #7bd88f;
+
+  /* fonts: REPLACE per project (see references/typography.md). Never a banned face. */
+  --font-display: "REPLACE-DISPLAY", serif;
+  --font-text: "REPLACE-TEXT", sans-serif;
+  --font-mono: "REPLACE-MONO", monospace;
+
+  /* easing: ui for hover/press/product screens, in-out for on-screen movement,
+     expo only for marketing entrances. Never ease-in. */
+  --ease-out-ui: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-ui: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --radius-plate: 14px;
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-text);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+/* Reusable tonal-surface recipe: hairline + faint inner top highlight. */
+@utility plate {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-plate);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+/* Floating glass layer. Two per viewport at most (nav bar, one panel). */
+@utility glass {
+  background: rgb(255 255 255 / 0.035);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-plate);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Reduced motion means gentler, not zero. Looping animations and smooth scroll
+   stop here. Transform-based CSS motion must be gated per component with
+   `@media (prefers-reduced-motion: no-preference)` or Tailwind `motion-safe:`.
+   Opacity and colour transitions may stay. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after {
+    animation-iteration-count: 1 !important;
+  }
+}

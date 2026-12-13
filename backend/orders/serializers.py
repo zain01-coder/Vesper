@@ -36,6 +36,28 @@ class OrderCreateSerializer(QuoteInputSerializer):
 class StatusChangeSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=OrderStatus.choices)
     reason = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
+    from_status = serializers.ChoiceField(choices=OrderStatus.choices, required=False)
+
+
+class KitchenItemSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    quantity = serializers.IntegerField()
+    note = serializers.CharField()
+
+
+class KitchenOrderSerializer(serializers.ModelSerializer):
+    order_number = serializers.IntegerField(source='id')
+    placed_at = serializers.DateTimeField(source='created_at')
+    items = KitchenItemSerializer(many=True, read_only=True)
+    is_late = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Order
+        fields = ('order_number', 'items', 'order_type', 'status', 'placed_at', 'is_late')
+
+    def get_is_late(self, order):
+        from django.utils import timezone
+        return (timezone.now() - order.created_at).total_seconds() > self.context['target_prep_minutes'] * 60
 
 
 class CancelOrderSerializer(serializers.Serializer):
@@ -96,11 +118,16 @@ class OrderStatusEventSerializer(serializers.ModelSerializer):
 class OrderListSerializer(serializers.ModelSerializer):
     status_label = serializers.CharField(source='get_status_display', read_only=True)
     order_type_label = serializers.CharField(source='get_order_type_display', read_only=True)
+    payment_method_label = serializers.CharField(source='get_payment_method_display', read_only=True)
     item_count = serializers.IntegerField(read_only=True)
+    customer_name = serializers.SerializerMethodField()
     is_active = serializers.SerializerMethodField()
 
     def get_is_active(self, order):
         return not flow.is_terminal(order.status)
+
+    def get_customer_name(self, order):
+        return order.user.get_full_name() or order.user.username
 
     class Meta:
         model = Order
@@ -109,11 +136,13 @@ class OrderListSerializer(serializers.ModelSerializer):
             'created_at',
             'order_type',
             'order_type_label',
+            'payment_method_label',
             'status',
             'status_label',
             'is_active',
             'total',
             'item_count',
+            'customer_name',
         )
         read_only_fields = fields
 
@@ -193,3 +222,31 @@ class OrderSerializer(serializers.ModelSerializer):
         return OrderStatus.CANCELLED in flow.allowed_transitions(
             order.status, order.order_type, user.role, is_owner=order.user_id == user.id
         )
+
+
+class AdminOrderEventSerializer(serializers.ModelSerializer):
+    changed_by = serializers.SerializerMethodField()
+    class Meta:
+        model = OrderStatusEvent
+        fields = ('from_status', 'to_status', 'changed_by', 'created_at')
+    def get_changed_by(self, event):
+        user = event.changed_by
+        return {'id': user.id, 'username': user.username, 'role': user.role} if user else None
+
+
+class AdminOrderSerializer(serializers.ModelSerializer):
+    items = OrderItemSerializer(many=True, read_only=True)
+    events = AdminOrderEventSerializer(many=True, read_only=True)
+    customer = serializers.SerializerMethodField()
+    legal_next_statuses = serializers.SerializerMethodField()
+    class Meta:
+        model = Order
+        fields = ('id', 'created_at', 'order_type', 'status', 'payment_method', 'payment_status',
+                  'subtotal', 'delivery_fee', 'tax_rate', 'tax', 'total', 'items', 'events',
+                  'customer', 'address_label', 'address_line1', 'address_area', 'address_city',
+                  'address_phone', 'address_notes', 'notes', 'cancellation_reason', 'legal_next_statuses')
+    def get_customer(self, order):
+        return {'id': order.user_id, 'username': order.user.username, 'name': order.user.get_full_name(),
+                'email': order.user.email, 'phone': order.address_phone}
+    def get_legal_next_statuses(self, order):
+        return list(flow.legal_transitions(order.status, order.order_type))

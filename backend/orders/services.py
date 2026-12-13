@@ -23,7 +23,7 @@ from core.models import RestaurantSettings
 from menu.models import MenuItem
 
 from . import status as flow
-from .exceptions import IllegalTransitionError, NotAcceptingOrders
+from .exceptions import IllegalTransitionError, NotAcceptingOrders, StaleTransitionError
 from .models import Order, OrderItem, OrderStatusEvent
 from .status import OrderStatus, OrderType
 
@@ -165,6 +165,12 @@ def place_order(user, data, idempotency_key=None):
         if existing:
             return existing, False
 
+    settings = RestaurantSettings.load()
+    if settings.require_verified_email_to_order and not user.email_verified:
+        raise PermissionDenied(
+            'Verify your email address before placing an order. Open your account to request a new verification email, then follow the link.'
+        )
+
     quote = build_quote(data['items'], data['order_type'])
     if not quote.is_accepting_orders:
         raise NotAcceptingOrders()
@@ -217,6 +223,11 @@ def place_order(user, data, idempotency_key=None):
             OrderStatusEvent.objects.create(
                 order=order, from_status='', to_status=OrderStatus.PLACED, changed_by=user
             )
+            if settings.auto_confirm_orders:
+                # Auto-confirmation still follows the one canonical status graph.
+                if OrderStatus.CONFIRMED not in flow.legal_transitions(order.status, order.order_type):
+                    raise IllegalTransitionError('A placed order cannot be auto-confirmed in the current flow.')
+                record_transition(order, OrderStatus.CONFIRMED, changed_by=None)
     except IntegrityError:
         # Two submits with the same key raced: the other one won, so return its order.
         existing = Order.objects.filter(user=user, idempotency_key=idempotency_key).first()
@@ -226,7 +237,7 @@ def place_order(user, data, idempotency_key=None):
     return order, True
 
 
-def change_status(order_id, to_status, actor, reason=''):
+def change_status(order_id, to_status, actor, reason='', expected_status=None):
     """
     Move an order to `to_status` on behalf of `actor`, enforcing the flow and
     the role rules in orders.status, and record who did it. The row is locked
@@ -234,6 +245,13 @@ def change_status(order_id, to_status, actor, reason=''):
     """
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=order_id)
+        # A repeated click is safe; a request based on an older screen is not.
+        if order.status == to_status and expected_status is not None:
+            return order
+        if expected_status and order.status != expected_status:
+            raise StaleTransitionError(
+                f'This order has already moved to "{order.get_status_display()}". Refresh and try again.'
+            )
         try:
             flow.check_transition(
                 order.status,

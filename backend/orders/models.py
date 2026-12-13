@@ -76,7 +76,12 @@ class Order(models.Model):
 
     class Meta:
         ordering = ('-created_at', '-id')
-        indexes = [models.Index(fields=('created_at', 'status'), name='order_created_status_idx')]
+        indexes = [
+            models.Index(fields=('created_at', 'status'), name='order_created_status_idx'),
+            models.Index(fields=('order_type', 'created_at'), name='order_type_created_idx'),
+            models.Index(fields=('payment_method', 'created_at'), name='order_payment_created_idx'),
+            models.Index(fields=('total', 'created_at'), name='order_total_created_idx'),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=('user', 'idempotency_key'),

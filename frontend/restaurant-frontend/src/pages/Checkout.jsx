@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
 
 import { fetchAddresses } from '../api/addresses.js'
 import { placeOrder } from '../api/orders.js'
@@ -210,7 +210,7 @@ export default function Checkout() {
   else if (status === 'success' && !quote.can_order) blocked = CHECKOUT_COPY.fixFirst
 
   return (
-    <Container className="swap-in min-h-svh pt-nav pb-section">
+    <Container className="swap-in min-h-svh pb-section">
       <header className="pt-12 pb-8 md:pt-20">
         <h1 className="font-display text-heading text-ink">{CHECKOUT_COPY.heading}</h1>
       </header>
@@ -330,6 +330,7 @@ export default function Checkout() {
             {submit.error && (
               <div className="mt-5">
                 <FormMessage>{submit.error}</FormMessage>
+                {submit.error.includes('Verify your email address') && <p className="mt-3 text-small text-ink-muted">Open <Link to="/account" className="font-semibold underline underline-offset-4">your account</Link> to request a verification email, then follow its link.</p>}
               </div>
             )}
             <Button

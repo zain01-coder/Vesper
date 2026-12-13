@@ -13,20 +13,21 @@
 
 export const INTRO_ENABLED = import.meta.env.VITE_INTRO_ENABLED !== 'false'
 
-const STORAGE_KEY = 'vesper:intro-seen'
+import { decideIntroOnPageLoad } from './introPolicy.js'
 
 function decide() {
-  let seen = false
+  let storage
   try {
-    seen = window.sessionStorage.getItem(STORAGE_KEY) === '1'
-    window.sessionStorage.setItem(STORAGE_KEY, '1')
+    storage = window.sessionStorage
   } catch {
     // Storage is blocked: fall through and play once per page load.
   }
-  if (!INTRO_ENABLED || seen) return false
-  if (window.location.pathname !== '/') return false
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
-  return true
+  return decideIntroOnPageLoad({
+    enabled: INTRO_ENABLED,
+    pathname: window.location.pathname,
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    storage,
+  })
 }
 
 export const PLAY_INTRO = decide()

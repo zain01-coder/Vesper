@@ -5,6 +5,7 @@ Passwords are documented here so other developers can use them:
     kitchen_demo / Kitchen1Demo!
     manager_demo / Manager1Demo!
     admin_demo   / Admin1Demo!
+    customer_demo / Customer1Demo!
 
 These are SAMPLE accounts. Do not use these passwords in any deployed system.
 """
@@ -33,6 +34,12 @@ DEMO_USERS = [
         'email': 'admin@demo.vesper',
         'password': 'Admin1Demo!',
         'role': 'admin',
+    },
+    {
+        'username': 'customer_demo',
+        'email': 'customer@demo.vesper',
+        'password': 'Customer1Demo!',
+        'role': 'customer',
     },
 ]
 
@@ -71,3 +78,6 @@ class Command(BaseCommand):
                 self.stdout.write(f'Already exists: {entry["username"]}')
 
         self.stdout.write(self.style.SUCCESS('Demo users ready.'))
+        self.stdout.write(self.style.WARNING(
+            'DEPLOYMENT: delete every demo account, including admin@admin.com, before deployment.'
+        ))
