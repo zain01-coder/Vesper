@@ -47,6 +47,8 @@ export const AUTH_COPY = {
     intro: 'Pick up where you left off.',
     introReturnTo: 'Log in to continue to the page you were opening.',
     visualLine: 'The kitchen kept your place.',
+    // Stand-in photo (Pexels, see docs/auth-photo-credits.md) until VESPER's own.
+    photo: { src: '/images/auth/login-kitchen.jpg', width: 1120, height: 1400, position: '45% 30%' },
     submit: 'Log in',
     submitting: 'Logging in',
     switchPrompt: 'New to VESPER?',
@@ -57,6 +59,7 @@ export const AUTH_COPY = {
     title: 'Create an account',
     intro: 'Order faster and keep track of every plate.',
     visualLine: 'Pull up a chair.',
+    photo: { src: '/images/auth/register-table.jpg', width: 854, height: 1067, position: '50% 40%' },
     submit: 'Create account',
     submitting: 'Creating your account',
     switchPrompt: 'Already have an account?',
@@ -77,7 +80,17 @@ export const AUTH_COPY = {
   account: {
     eyebrow: 'Your account',
     title: 'Account',
+    greeting: 'Welcome back',
+    lead: 'Your details, your orders and your tables, kept in one place.',
+    detailsTitle: 'Your details',
+    shortcutsTitle: 'Your evenings',
     note: 'Editing your details, password and saved addresses is coming soon.',
+    shortcuts: [
+      { to: '/orders', title: 'Orders', text: 'Track tonight’s order or look back at past ones.' },
+      { to: '/reservations', title: 'Reservations', text: 'See the tables you have booked.' },
+      { to: '/reservations/new', title: 'Book a table', text: 'Choose a date, a time and your party size.' },
+      { to: '/menu', title: 'The menu', text: 'Karahi, grill and everything in between.' },
+    ],
   },
 }
 
@@ -188,6 +201,8 @@ export const MENU_COPY = {
 
 export const FOOTER_COPY = {
   line: 'An evening kitchen in Lahore.',
+  eyebrow: 'Until the last table',
+  invitation: 'Book a table for the evening, or have the kitchen come to you.',
   hoursLabel: 'Hours',
   hours: 'Open daily, 6 pm to 1 am',
   addressLabel: 'Find us',

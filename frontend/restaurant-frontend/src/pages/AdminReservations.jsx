@@ -3,11 +3,12 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { fetchReservationAvailability } from '../api/reservations.js'
 import { adminReservations } from '../api/adminReservations.js'
 import { AdminDialog } from '../components/admin/AdminDialog.jsx'
+import { PageHeader } from '../components/admin/PageHeader.jsx'
+import { StatusTag } from '../components/admin/StatusTag.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { QueryError } from '../components/ui/QueryError.jsx'
 import { Segmented } from '../components/ui/Segmented.jsx'
 import { useQuery } from '../hooks/useQuery.js'
-import '../styles/admin-reservations.css'
 
 const KARACHI = 'Asia/Karachi'
 const DATE_PARTS = new Intl.DateTimeFormat('en-GB', {
@@ -16,6 +17,7 @@ const DATE_PARTS = new Intl.DateTimeFormat('en-GB', {
 const STAFF_TIME = new Intl.DateTimeFormat('en-PK', {
   timeZone: KARACHI, hour: 'numeric', minute: '2-digit',
 })
+const RESERVATION_TONES = { requested: 'signal', cancelled: 'danger', no_show: 'danger', completed: 'muted' }
 const PHONE_PATTERN = '^\\+?[0-9][0-9 \\-]{6,18}$'
 const STATUS_LABELS = {
   requested: 'Requested', confirmed: 'Confirmed', seated: 'Seated', completed: 'Completed',
@@ -29,17 +31,6 @@ function karachiToday() {
 
 function reservationTime(value) {
   return STAFF_TIME.format(new Date(value))
-}
-
-function PageHeader({ title, children }) {
-  return (
-    <header className="flex flex-wrap items-end justify-between gap-5 border-b border-line-strong pb-6">
-      <div>
-        <h1>{title}</h1>
-      </div>
-      {children}
-    </header>
-  )
 }
 
 function ReservationAvailability({ date, partySize, selected, onSelect }) {
@@ -119,32 +110,32 @@ function PhoneBookingDialog({ open, onClose, onCreated }) {
   return (
     <AdminDialog open={open} onClose={onClose} title="New phone booking" labelledBy="phone-booking-title">
       <form className="grid gap-5" onSubmit={submit}>
-        {error && <p role="alert" className="border-l-2 border-danger pl-3 text-small text-ink">{error}</p>}
+        {error && <p role="alert" className="operator-notice" data-tone="danger">{error}</p>}
         <p className="text-small text-ink-muted">The server will assign a suitable table. Times use Pakistan Standard Time.</p>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="grid gap-2 text-small font-medium text-ink" htmlFor="phone-date">
+          <label className="operator-field" htmlFor="phone-date">
             Date
-            <input id="phone-date" type="date" min={karachiToday()} required value={date} onChange={(event) => changeDate(event.target.value)} className="min-h-touch w-full border border-line-strong bg-base px-3 text-body tabular-nums text-ink" />
+            <input id="phone-date" type="date" min={karachiToday()} required value={date} onChange={(event) => changeDate(event.target.value)} className="operator-control tabular-nums" />
           </label>
-          <label className="grid gap-2 text-small font-medium text-ink" htmlFor="phone-party">
+          <label className="operator-field" htmlFor="phone-party">
             Party size
-            <input id="phone-party" type="number" min="1" required value={partySize} onChange={(event) => changePartySize(event.target.value)} className="min-h-touch w-full border border-line-strong bg-base px-3 text-body tabular-nums text-ink" />
+            <input id="phone-party" type="number" min="1" required value={partySize} onChange={(event) => changePartySize(event.target.value)} className="operator-control tabular-nums" />
           </label>
         </div>
         {date && <ReservationAvailability key={`${date}-${partySize}-${pickerKey}`} date={date} partySize={partySize} selected={selectedSlot} onSelect={setSelectedSlot} />}
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="grid gap-2 text-small font-medium text-ink" htmlFor="phone-name">
+          <label className="operator-field" htmlFor="phone-name">
             Customer name
-            <input id="phone-name" autoComplete="name" required maxLength={120} value={details.contact_name} onChange={(event) => setDetails({ ...details, contact_name: event.target.value })} className="min-h-touch w-full border border-line-strong bg-base px-3 text-body text-ink" />
+            <input id="phone-name" autoComplete="name" required maxLength={120} value={details.contact_name} onChange={(event) => setDetails({ ...details, contact_name: event.target.value })} className="operator-control" />
           </label>
-          <label className="grid gap-2 text-small font-medium text-ink" htmlFor="phone-number">
+          <label className="operator-field" htmlFor="phone-number">
             Phone number
-            <input id="phone-number" type="tel" inputMode="tel" autoComplete="tel" pattern={PHONE_PATTERN} required maxLength={20} value={details.contact_phone} onChange={(event) => setDetails({ ...details, contact_phone: event.target.value })} className="min-h-touch w-full border border-line-strong bg-base px-3 text-body text-ink" />
+            <input id="phone-number" type="tel" inputMode="tel" autoComplete="tel" pattern={PHONE_PATTERN} required maxLength={20} value={details.contact_phone} onChange={(event) => setDetails({ ...details, contact_phone: event.target.value })} className="operator-control" />
           </label>
         </div>
-        <label className="grid gap-2 text-small font-medium text-ink" htmlFor="phone-notes">
-          Notes <span className="font-normal text-ink-faint">(optional)</span>
-          <textarea id="phone-notes" rows="2" maxLength={500} value={details.notes} onChange={(event) => setDetails({ ...details, notes: event.target.value })} className="w-full border border-line-strong bg-base px-3 py-2 text-body text-ink" />
+        <label className="operator-field" htmlFor="phone-notes">
+          <span>Notes <span className="font-normal text-ink-faint">(optional)</span></span>
+          <textarea id="phone-notes" rows="2" maxLength={500} value={details.notes} onChange={(event) => setDetails({ ...details, notes: event.target.value })} className="operator-control" />
         </label>
         <div className="flex flex-wrap gap-3 border-t border-line pt-5">
           <Button type="submit" disabled={!selectedSlot || busy} aria-busy={busy}>{busy ? 'Saving booking…' : 'Create booking'}</Button>
@@ -182,7 +173,7 @@ function TableOptionsDialog({ reservation, onClose, onReassigned }) {
     <AdminDialog open onClose={onClose} title={`Reassign reservation ${reservation.id}`} labelledBy="reassign-title">
       <form onSubmit={reassign}>
         <p className="text-small text-ink-muted">Choose an active table with enough seats. Conflicts are listed below each unavailable table.</p>
-        {actionError && <p role="alert" className="mt-4 border-l-2 border-danger pl-3 text-small">{actionError}</p>}
+        {actionError && <p role="alert" className="operator-notice mt-4" data-tone="danger">{actionError}</p>}
         {status === 'loading' && <p role="status" className="py-6 text-small text-ink-muted">Checking table conflicts…</p>}
         {status === 'error' && <div className="mt-4"><QueryError title="Table conflicts could not be loaded." error={error} onRetry={retry} /></div>}
         {status === 'success' && (
@@ -192,7 +183,7 @@ function TableOptionsDialog({ reservation, onClose, onReassigned }) {
               {data.map((option) => (
                 <li key={option.id} className="py-3">
                   <label className={`flex min-h-touch gap-3 ${option.available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}>
-                    <input type="radio" name="reassign-table" value={option.id} checked={Number(selected) === option.id} disabled={!option.available} onChange={() => setSelected(option.id)} className="mt-1 accent-signal" />
+                    <input type="radio" name="reassign-table" value={option.id} checked={Number(selected) === option.id} disabled={!option.available} onChange={() => setSelected(option.id)} className="mt-1 size-4 shrink-0" />
                     <span className="min-w-0">
                       <span className="block text-small font-semibold text-ink">{option.label} · {option.capacity} seats{option.is_current ? ' · current table' : ''}</span>
                       {option.available ? <span className="text-small text-ink-muted">Available for this time</span> : (
@@ -235,12 +226,12 @@ function ReservationActions({ reservation, onChanged, onReassign }) {
   return (
     <div className="flex flex-wrap gap-2 sm:justify-end">
       {reservation.allowed_next_statuses.map((next) => (
-        <button key={next} type="button" disabled={Boolean(busyStatus)} onClick={() => changeStatus(next)} className="min-h-11 border border-line-strong px-3 text-small font-medium text-ink hover:bg-surface-2 disabled:opacity-50">
+        <Button key={next} variant={next === 'cancelled' || next === 'no_show' ? 'danger' : 'ghost'} size="sm" disabled={Boolean(busyStatus)} onClick={() => changeStatus(next)}>
           {busyStatus === next ? 'Saving…' : STATUS_LABELS[next]}
-        </button>
+        </Button>
       ))}
       {reservation.status !== 'completed' && reservation.status !== 'cancelled' && reservation.status !== 'no_show' && (
-        <button type="button" disabled={Boolean(busyStatus)} onClick={onReassign} className="min-h-11 border border-signal px-3 text-small font-semibold text-signal hover:bg-surface-2">Change table</button>
+        <Button variant="ghost" size="sm" disabled={Boolean(busyStatus)} onClick={onReassign}>Change table</Button>
       )}
       {error && <p role="alert" className="w-full text-small text-danger">{error}</p>}
     </div>
@@ -266,7 +257,7 @@ function ReservationResults({ filters }) {
               <p className="min-w-0 text-small font-semibold text-ink">Table {reservation.table_label} <span className="font-normal text-ink-muted">· {reservation.party_size} {reservation.party_size === 1 ? 'guest' : 'guests'}</span></p>
               <p className="break-words text-small text-ink-muted">{reservation.contact_name || 'Phone booking'} · <a href={`tel:${reservation.contact_phone}`} className="underline underline-offset-4">{reservation.contact_phone}</a></p>
               <div className="col-start-2 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="border border-line-strong px-2 py-1 text-micro font-semibold text-ink">{reservation.status_label}</span>
+                <StatusTag tone={RESERVATION_TONES[reservation.status]}>{reservation.status_label}</StatusTag>
                 {reservation.notes && <span className="text-small text-ink-faint">{reservation.notes}</span>}
               </div>
             </div>
@@ -294,26 +285,26 @@ export default function AdminReservations() {
 
   return (
     <>
-      <PageHeader title="Reservations">
+      <PageHeader title="Reservations" description="One service day at a time, in Asia/Karachi time. Phone bookings get a table assigned by the server.">
         <Button onClick={() => { setNotice(''); setPhoneOpen(true) }}>New phone booking</Button>
       </PageHeader>
-      {notice && <p role="status" className="mt-4 border-l-2 border-signal pl-3 text-small text-ink">{notice}</p>}
+      {notice && <p role="status" className="operator-notice mt-6">{notice}</p>}
 
-      <section aria-label="Reservation day filters" className="mt-6 grid gap-4 border-b border-line pb-6 sm:grid-cols-3">
-        <label className="grid gap-2 text-small font-medium text-ink" htmlFor="reservation-filter-date">
-          Service date <span className="text-ink-faint">Asia/Karachi</span>
-          <input id="reservation-filter-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} className="min-h-touch w-full border border-line-strong bg-base px-3 text-body tabular-nums text-ink" />
+      <section aria-label="Reservation day filters" className="mt-6 grid gap-4 sm:grid-cols-3">
+        <label className="operator-field" htmlFor="reservation-filter-date">
+          Service date
+          <input id="reservation-filter-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} className="operator-control tabular-nums" />
         </label>
-        <label className="grid gap-2 text-small font-medium text-ink" htmlFor="reservation-filter-status">
+        <label className="operator-field" htmlFor="reservation-filter-status">
           Status
-          <select id="reservation-filter-status" value={status} onChange={(event) => setStatus(event.target.value)} className="min-h-touch w-full border border-line-strong bg-base px-3 text-body text-ink">
+          <select id="reservation-filter-status" value={status} onChange={(event) => setStatus(event.target.value)} className="operator-control">
             <option value="">All statuses</option>
             {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <label className="grid gap-2 text-small font-medium text-ink" htmlFor="reservation-filter-table">
+        <label className="operator-field" htmlFor="reservation-filter-table">
           Table
-          <select id="reservation-filter-table" value={table} onChange={(event) => setTable(event.target.value)} disabled={tableState === 'loading'} className="min-h-touch w-full border border-line-strong bg-base px-3 text-body text-ink disabled:opacity-60">
+          <select id="reservation-filter-table" value={table} onChange={(event) => setTable(event.target.value)} disabled={tableState === 'loading'} className="operator-control">
             <option value="">All tables</option>
             {tables.filter((item) => item.is_active).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>

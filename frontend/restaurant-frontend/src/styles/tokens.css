@@ -67,6 +67,9 @@
   --text-lead--line-height: 1.55;
   --text-title: clamp(1.5rem, 1.25rem + 1vw, 2rem);
   --text-title--line-height: 1.15;
+  /* Page titles on staff screens: read at a glance, never louder than the data. */
+  --text-operator-title: clamp(1.75rem, 1.45rem + 1.1vw, 2.5rem);
+  --text-operator-title--line-height: 1.1;
   --text-heading: clamp(2.125rem, 1.4rem + 3vw, 4rem);
   --text-heading--line-height: 1.02;
   --text-hero: clamp(2.75rem, 0.9rem + 7.2vw, 7.5rem);
@@ -74,6 +77,12 @@
   --text-wordmark: clamp(2.5rem, 1.2rem + 6vw, 6rem);
   --footer-wordmark-size: min(22cqi, 20rem);
   --leading-footer-wordmark: 0.82;
+  --footer-wordmark-overshoot: 0.05em;
+  /* Optical insets so the V's serif and the R's leg end flush with the horizon. */
+  --footer-wordmark-inset-start: 0.03em;
+  --footer-wordmark-inset-end: 0.085em;
+  /* Pulls the letters down so they stand on the horizon, not float above it. */
+  --footer-wordmark-sink: -0.045em;
 
   --tracking-*: initial;
   --tracking-tight: -0.015em;
@@ -87,12 +96,17 @@
   --spacing-section: clamp(4.5rem, 3rem + 8vw, 9rem);
   --spacing-nav: 5.5rem;
   --spacing-touch: 2.75rem;
+  --size-monogram: 4rem;
   --spacing-hero-frame: min(60svh, 38rem);
   --spacing-kitchen-lane: max(20rem, calc(100svh - 18rem));
   --spacing-kitchen-lane-mobile: max(18rem, calc(100svh - 14rem));
   --spacing-kitchen-empty: 14rem;
   --container-page: 80rem;
   --container-prose: 34rem;
+  --container-dialog-wide: 48rem;
+  --spacing-chart: 12rem;
+  --container-footer-lead: 46rem;
+  --spacing-footer-top: clamp(4rem, 2.5rem + 6vw, 7.5rem);
 
   /* Shape */
   --radius-*: initial;

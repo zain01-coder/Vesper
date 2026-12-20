@@ -35,6 +35,7 @@ export default function Login() {
       title={copy.title}
       intro={hasReturnTo ? copy.introReturnTo : copy.intro}
       visualLine={copy.visualLine}
+      photo={copy.photo}
       switchTo={{ prompt: copy.switchPrompt, action: copy.switchAction, to: '/register', state }}
     >
       <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-6">

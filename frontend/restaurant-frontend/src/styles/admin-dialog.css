@@ -1,0 +1,27 @@
+.admin-dialog {
+  width: min(var(--container-prose), calc(100% - var(--spacing) * 8));
+  max-width: var(--container-prose);
+  max-height: calc(100dvh - var(--spacing) * 8);
+  /* Preflight zeroes margins; auto restores the native centring of a modal dialog. */
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: var(--hairline) solid var(--color-line-strong);
+  border-radius: var(--radius-frame);
+  color: var(--color-ink);
+  background: var(--color-surface-1);
+}
+
+.admin-dialog::backdrop {
+  background: var(--color-dialog-backdrop);
+}
+
+.admin-dialog[data-size='wide'] {
+  width: min(var(--container-dialog-wide), calc(100% - var(--spacing) * 8));
+  max-width: var(--container-dialog-wide);
+}
+
+/* Fields sit one step back from the dialog surface so their edges stay visible. */
+.admin-dialog .operator-control {
+  background: var(--color-base);
+}

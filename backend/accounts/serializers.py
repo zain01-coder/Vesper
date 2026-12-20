@@ -38,6 +38,13 @@ class RegisterSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('An account with this email already exists.')
         return value
 
+    def validate_username(self, value):
+        # Browsers autofill saved logins (usually an email) into username fields.
+        # A username shaped like an email is almost always that mistake.
+        if '@' in value:
+            raise serializers.ValidationError('Use a username, not an email address.')
+        return value
+
     def validate(self, attrs):
         candidate = User(**{k: v for k, v in attrs.items() if k != 'password'})
         try:

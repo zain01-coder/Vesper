@@ -8,7 +8,7 @@ import { PhotoFrame } from '../ui/PhotoFrame.jsx'
  * layered visual panel. Below the lg breakpoint only the form is shown.
  * Product-tier motion: one short fade for the page, nothing staggered.
  */
-export function AuthLayout({ eyebrow, title, intro, visualLine, switchTo, children }) {
+export function AuthLayout({ eyebrow, title, intro, visualLine, photo, switchTo, children }) {
   return (
     <Container as="section" className="swap-in grid min-h-svh lg:grid-cols-12">
       <div className="flex flex-col justify-center py-12 lg:col-[1/6] lg:py-16">
@@ -31,16 +31,31 @@ export function AuthLayout({ eyebrow, title, intro, visualLine, switchTo, childr
         </div>
       </div>
 
-      {/* Decorative: a labelled photo slot on a back plate, with type crossing its edge. */}
+      {/* Decorative: a photo (or labelled slot) on a back plate, with type crossing its edge. */}
       <aside aria-hidden="true" className="relative hidden py-16 lg:col-[7/13] lg:block">
         <div className="relative h-full min-h-96">
           <div className="absolute inset-0 translate-x-(--plate-offset) -translate-y-(--plate-offset) rounded-frame border border-line bg-surface-1" />
-          <PhotoFrame
-            labels="top"
-            subject="The dining room at dusk"
-            shot="Tall interior, tables set, low light, no guests facing camera. 4:5 crop."
-            className="relative size-full shadow-lift"
-          />
+          {photo ? (
+            <div className="relative size-full overflow-hidden rounded-frame shadow-lift">
+              <PhotoFrame
+                src={photo.src}
+                width={photo.width}
+                height={photo.height}
+                subject=""
+                className="size-full"
+                style={{ objectPosition: photo.position ?? 'center' }}
+              />
+              {/* Darkens the lower edge so the headline crossing it stays legible. */}
+              <div className="auth-photo-scrim absolute inset-0" />
+            </div>
+          ) : (
+            <PhotoFrame
+              labels="top"
+              subject="The dining room at dusk"
+              shot="Tall interior, tables set, low light, no guests facing camera. 4:5 crop."
+              className="relative size-full shadow-lift"
+            />
+          )}
           <p className="absolute bottom-10 -left-10 max-w-sm font-display text-heading tracking-tight text-ink">
             {visualLine}
           </p>

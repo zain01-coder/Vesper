@@ -1,11 +1,24 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { api } from '../api/client.js'
+import { AdminDialog } from '../components/admin/AdminDialog.jsx'
+import { PageHeader } from '../components/admin/PageHeader.jsx'
+import { StatusTag } from '../components/admin/StatusTag.jsx'
+import { Button } from '../components/ui/Button.jsx'
+import { formatDateTime } from '../lib/format.js'
 
 const statuses = ['placed', 'confirmed', 'preparing', 'ready', 'out_for_delivery', 'delivered', 'completed', 'cancelled']
 const types = ['delivery', 'takeaway', 'dine_in']
 const payments = ['cash_on_delivery']
-const inputClass = 'min-h-touch border border-line bg-surface-1 px-3 text-small text-ink'
+const STATUS_TONES = { placed: 'signal', cancelled: 'danger', completed: 'muted', delivered: 'muted' }
+const humanize = (value) => value.replaceAll('_', ' ')
+const sentence = (value) => { const text = humanize(value); return text.charAt(0).toUpperCase() + text.slice(1) }
+const COLUMNS = 'xl:grid-cols-[4.5rem_minmax(10rem,1.2fr)_minmax(8rem,1.3fr)_minmax(6rem,0.8fr)_minmax(8rem,0.9fr)_minmax(8rem,1fr)_minmax(7rem,0.8fr)]'
+const FILTER_KEYS = ['search', 'status', 'order_type', 'payment_method', 'date_from', 'date_to', 'min_total', 'max_total', 'ordering']
+
+function Cell({ label, children, className = '' }) {
+  return <span role="cell" className={`min-w-0 ${className}`}><span className="label block text-ink-faint xl:hidden">{label}</span>{children}</span>
+}
 
 export default function AdminOrders() {
   const [params, setParams] = useSearchParams()
@@ -54,62 +67,81 @@ export default function AdminOrders() {
     finally { setSaving(false) }
   }
 
-  return <section>
-    <h1>Orders</h1>
-    <div className="my-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <input aria-label="Search orders by number, customer or phone" placeholder="Order, customer, phone" value={params.get('search') ?? ''} onChange={(event) => update('search', event.target.value)} className={inputClass} />
-      <select aria-label="Filter by status" value={params.get('status') ?? ''} onChange={(event) => update('status', event.target.value)} className={inputClass}><option value="">All statuses</option>{statuses.map((value) => <option key={value} value={value}>{value.replaceAll('_', ' ')}</option>)}</select>
-      <select aria-label="Filter by order type" value={params.get('order_type') ?? ''} onChange={(event) => update('order_type', event.target.value)} className={inputClass}><option value="">All order types</option>{types.map((value) => <option key={value} value={value}>{value.replaceAll('_', ' ')}</option>)}</select>
-      <select aria-label="Filter by payment method" value={params.get('payment_method') ?? ''} onChange={(event) => update('payment_method', event.target.value)} className={inputClass}><option value="">All payment methods</option>{payments.map((value) => <option key={value} value={value}>{value.replaceAll('_', ' ')}</option>)}</select>
-      <label className="grid gap-1 text-small text-ink-muted">From date<input aria-label="From date" type="date" value={params.get('date_from') ?? ''} onChange={(event) => update('date_from', event.target.value)} className={inputClass} /></label>
-      <label className="grid gap-1 text-small text-ink-muted">To date<input aria-label="To date" type="date" value={params.get('date_to') ?? ''} onChange={(event) => update('date_to', event.target.value)} className={inputClass} /></label>
-      <label className="grid gap-1 text-small text-ink-muted">Minimum total<input aria-label="Minimum total" type="number" min="0" step="0.01" value={params.get('min_total') ?? ''} onChange={(event) => update('min_total', event.target.value)} className={inputClass} /></label>
-      <label className="grid gap-1 text-small text-ink-muted">Maximum total<input aria-label="Maximum total" type="number" min="0" step="0.01" value={params.get('max_total') ?? ''} onChange={(event) => update('max_total', event.target.value)} className={inputClass} /></label>
-      <select aria-label="Order results by" value={params.get('ordering') ?? '-created_at'} onChange={(event) => update('ordering', event.target.value)} className={inputClass}><option value="-created_at">Newest first</option><option value="created_at">Oldest first</option><option value="total">Total ascending</option><option value="-total">Total descending</option></select>
-    </div>
-    {error && <p role="alert" className="my-3 border-l-2 border-danger pl-3">{error}</p>}
-    {!visiblePage && !error && <p role="status">Loading orders…</p>}
-    {visiblePage?.results.length === 0 && <p>No orders match these filters.</p>}
+  const pageNumber = Number(params.get('page') || 1)
+  const hasFilters = FILTER_KEYS.some((key) => params.get(key))
+
+  return <section aria-labelledby="orders-title">
+    <PageHeader id="orders-title" title="Orders" description="Every order, newest first. Select an order number to see its items, history and next steps.">
+      {hasFilters && <Button variant="ghost" size="sm" onClick={() => setParams(new URLSearchParams())}>Clear filters</Button>}
+    </PageHeader>
+    <fieldset className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+      <legend className="sr-only">Filter orders</legend>
+      <label className="operator-field col-span-2 lg:col-span-1 xl:col-span-2">Search<input type="search" placeholder="Order number, customer or phone" value={params.get('search') ?? ''} onChange={(event) => update('search', event.target.value)} className="operator-control" /></label>
+      <label className="operator-field">Status<select value={params.get('status') ?? ''} onChange={(event) => update('status', event.target.value)} className="operator-control"><option value="">All statuses</option>{statuses.map((value) => <option key={value} value={value}>{sentence(value)}</option>)}</select></label>
+      <label className="operator-field">Order type<select value={params.get('order_type') ?? ''} onChange={(event) => update('order_type', event.target.value)} className="operator-control"><option value="">All order types</option>{types.map((value) => <option key={value} value={value}>{sentence(value)}</option>)}</select></label>
+      <label className="operator-field">Payment<select value={params.get('payment_method') ?? ''} onChange={(event) => update('payment_method', event.target.value)} className="operator-control"><option value="">All payment methods</option>{payments.map((value) => <option key={value} value={value}>{sentence(value)}</option>)}</select></label>
+      <label className="operator-field">From date<input type="date" value={params.get('date_from') ?? ''} onChange={(event) => update('date_from', event.target.value)} className="operator-control tabular-nums" /></label>
+      <label className="operator-field">To date<input type="date" value={params.get('date_to') ?? ''} onChange={(event) => update('date_to', event.target.value)} className="operator-control tabular-nums" /></label>
+      <label className="operator-field">Min total (PKR)<input type="number" inputMode="decimal" min="0" step="0.01" value={params.get('min_total') ?? ''} onChange={(event) => update('min_total', event.target.value)} className="operator-control tabular-nums" /></label>
+      <label className="operator-field">Max total (PKR)<input type="number" inputMode="decimal" min="0" step="0.01" value={params.get('max_total') ?? ''} onChange={(event) => update('max_total', event.target.value)} className="operator-control tabular-nums" /></label>
+      <label className="operator-field">Sort by<select value={params.get('ordering') ?? '-created_at'} onChange={(event) => update('ordering', event.target.value)} className="operator-control"><option value="-created_at">Newest first</option><option value="created_at">Oldest first</option><option value="total">Total, low to high</option><option value="-total">Total, high to low</option></select></label>
+    </fieldset>
+    {error && !selected && <p role="alert" className="operator-notice mt-6" data-tone="danger">{error}</p>}
+    {!visiblePage && !error && <p role="status" className="py-12 text-small text-ink-muted">Loading orders…</p>}
+    {visiblePage?.results.length === 0 && <p role="status" className="mt-8 border-y border-line py-8 text-small text-ink-muted">No orders match these filters.</p>}
     {visiblePage?.results.length > 0 && <>
-      <div role="table" aria-label="Orders" className="border-y border-line">
-        <div role="rowgroup" className="hidden border-b border-line bg-surface-1 xl:block"><div role="row" className="grid grid-cols-7 gap-x-4 px-3 py-3 text-small text-ink-muted"><span role="columnheader">Order</span><span role="columnheader">Time</span><span role="columnheader">Customer</span><span role="columnheader">Type</span><span role="columnheader">Status</span><span role="columnheader">Payment</span><span role="columnheader">Total</span></div></div>
+      <div role="table" aria-label="Orders" className="mt-8 border-y border-line-strong text-small">
+        <div role="rowgroup" className="hidden border-b border-line-strong xl:block"><div role="row" className={`grid gap-x-4 px-3 py-3 ${COLUMNS}`}>{['Order', 'Placed', 'Customer', 'Type', 'Status', 'Payment', 'Total'].map((name) => <span key={name} role="columnheader" className={`label text-ink-muted ${name === 'Total' ? 'text-right' : ''}`}>{name}</span>)}</div></div>
         <div role="rowgroup" className="divide-y divide-line">
-          {visiblePage.results.map((order) => <div role="row" key={order.id} className="grid grid-cols-2 gap-x-4 gap-y-2 px-3 py-4 md:grid-cols-4 xl:grid-cols-7">
-            <button role="rowheader" aria-label={`Open order ${order.id}`} onClick={() => open(order.id)} className="text-left underline-offset-2 hover:underline">#{order.id}</button>
-            <span role="cell"><span className="text-ink-faint xl:hidden">Time · </span><time dateTime={order.created_at}>{new Date(order.created_at).toLocaleString()}</time></span>
-            <span role="cell"><span className="text-ink-faint xl:hidden">Customer · </span>{order.customer_name}</span>
-            <span role="cell"><span className="text-ink-faint xl:hidden">Type · </span>{order.order_type_label}</span>
-            <span role="cell"><span className="text-ink-faint xl:hidden">Status · </span>{order.status_label}</span>
-            <span role="cell"><span className="text-ink-faint xl:hidden">Payment · </span>{order.payment_method_label}</span>
-            <span role="cell" className="tabular-nums"><span className="text-ink-faint xl:hidden">Total · </span>PKR {order.total}</span>
+          {visiblePage.results.map((order) => <div role="row" key={order.id} className={`grid grid-cols-2 items-center gap-x-4 gap-y-3 px-3 py-3 transition-colors duration-(--duration-micro) ease-state hover:bg-surface-1 md:grid-cols-4 ${COLUMNS}`}>
+            <span role="rowheader" className="col-span-2 md:col-span-4 xl:col-span-1"><button type="button" aria-label={`Open order ${order.id}`} onClick={() => open(order.id)} className="-ml-2 flex min-h-touch items-center rounded-control px-2 text-body font-semibold tabular-nums underline-offset-4 hover:underline">#{order.id}</button></span>
+            <Cell label="Placed"><time dateTime={order.created_at} className="tabular-nums">{formatDateTime(order.created_at)}</time></Cell>
+            <Cell label="Customer" className="break-words">{order.customer_name}</Cell>
+            <Cell label="Type">{order.order_type_label}</Cell>
+            <Cell label="Status"><StatusTag tone={STATUS_TONES[order.status]}>{order.status_label}</StatusTag></Cell>
+            <Cell label="Payment" className="text-ink-muted">{order.payment_method_label}</Cell>
+            <Cell label="Total" className="font-semibold tabular-nums xl:text-right">PKR {order.total}</Cell>
           </div>)}
         </div>
       </div>
-      <nav aria-label="Order pages" className="mt-4 flex items-center gap-4">
-        {visiblePage.previous && <button className="min-h-touch underline" onClick={() => update('page', String(Math.max(1, Number(params.get('page') || 1) - 1)))}>Previous</button>}
-        <span aria-current="page">Page {params.get('page') || 1}</span>
-        {visiblePage.next && <button className="min-h-touch underline" onClick={() => update('page', String(Number(params.get('page') || 1) + 1))}>Next</button>}
+      <nav aria-label="Order pages" className="mt-5 flex items-center justify-between gap-4">
+        <Button variant="ghost" size="sm" disabled={!visiblePage.previous} onClick={() => update('page', String(Math.max(1, pageNumber - 1)))}>Previous</Button>
+        <span aria-current="page" className="text-small text-ink-muted tabular-nums">Page {pageNumber}</span>
+        <Button variant="ghost" size="sm" disabled={!visiblePage.next} onClick={() => update('page', String(pageNumber + 1))}>Next</Button>
       </nav>
     </>}
-    {selected && <section role="dialog" aria-modal="true" aria-label={`Order ${selected.id} details`} className="fixed inset-4 z-50 overflow-auto border border-line bg-base p-5 md:inset-12">
-      <button onClick={() => setSelected(null)} className="min-h-touch underline">Close</button>
-      <h2 className="mt-3 text-title">Order #{selected.id} · {selected.status}</h2>
-      <p>{selected.customer.name || selected.customer.username} · {selected.customer.email} · {selected.customer.phone}</p>
-      <ul className="my-5 divide-y divide-line">{selected.items.map((item) => <li key={item.id} className="py-2">{item.quantity} × {item.name} — PKR {item.line_total}{item.note && ` · ${item.note}`}</li>)}</ul>
-      <p>Subtotal PKR {selected.subtotal} · Delivery PKR {selected.delivery_fee} · Tax PKR {selected.tax} · Total PKR {selected.total}</p>
-      <p className="mt-2">Payment: {selected.payment_method.replaceAll('_', ' ')} · {selected.payment_status.replaceAll('_', ' ')}</p>
-      <div className="mt-4 flex flex-wrap gap-2">{selected.legal_next_statuses.map((status) => status === 'cancelled'
-        ? <button key={status} disabled={saving} onClick={() => setCancelOpen(true)} className="min-h-touch border border-line px-3">Cancel order</button>
-        : <button key={status} disabled={saving} onClick={() => advance(status)} className="min-h-touch border border-line px-3">Mark {status.replaceAll('_', ' ')}</button>)}</div>
-      <h3 className="mt-5 font-semibold">Status history</h3>
-      <ol className="mt-2 space-y-2">{selected.events.map((event, index) => <li key={`${event.to_status}-${index}`}>{event.from_status || 'created'} → {event.to_status} · {event.changed_by?.username || 'system'} · {new Date(event.created_at).toLocaleString()}</li>)}</ol>
-    </section>}
-    {cancelOpen && <div role="dialog" aria-modal="true" aria-labelledby="cancel-order-title" className="fixed inset-0 z-[60] grid place-items-center bg-dialog-backdrop p-4">
-      <form onSubmit={(event) => { event.preventDefault(); advance('cancelled', reason.trim()) }} className="w-full max-w-lg border border-line bg-base p-6">
-        <h2 id="cancel-order-title" className="text-title">Cancel order #{selected.id}</h2>
-        <label className="mt-4 grid gap-2 text-small">Reason (required, up to 200 characters)<textarea autoFocus required maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} className="min-h-28 border border-line bg-surface-1 p-3" /></label>
-        <div className="mt-5 flex justify-end gap-3"><button type="button" className="min-h-touch underline" onClick={() => setCancelOpen(false)}>Keep order</button><button disabled={saving || !reason.trim()} className="min-h-touch bg-signal px-4 font-semibold text-signal-ink">{saving ? 'Cancelling…' : 'Confirm cancellation'}</button></div>
+    {selected && <AdminDialog open size="wide" onClose={() => { setSelected(null); setCancelOpen(false) }} title={`Order #${selected.id}`} labelledBy="order-detail-title">
+      <div className="flex flex-wrap items-center gap-3"><StatusTag tone={STATUS_TONES[selected.status]}>{humanize(selected.status)}</StatusTag><span className="text-small text-ink-muted">{sentence(selected.payment_method)} · {humanize(selected.payment_status)}</span></div>
+      {error && !cancelOpen && <p role="alert" className="operator-notice mt-4" data-tone="danger">{error}</p>}
+      <section aria-labelledby="order-customer-title" className="mt-6">
+        <h3 id="order-customer-title" className="label text-micro text-ink-muted">Customer</h3>
+        <p className="mt-2 text-small font-semibold">{selected.customer.name || selected.customer.username}</p>
+        <p className="text-small text-ink-muted break-words">{[selected.customer.email, selected.customer.phone].filter(Boolean).join(' · ')}</p>
+      </section>
+      <section aria-labelledby="order-items-title" className="mt-6">
+        <h3 id="order-items-title" className="label text-micro text-ink-muted">Items</h3>
+        <ul className="mt-2 divide-y divide-line border-y border-line">{selected.items.map((item) => <li key={item.id} className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-3 py-3 text-small"><span className="font-semibold tabular-nums">{item.quantity} ×</span><span className="min-w-0 break-words">{item.name}{item.note && <span className="block text-ink-muted">Note: {item.note}</span>}</span><span className="tabular-nums">PKR {item.line_total}</span></li>)}</ul>
+        <dl className="mt-3 ml-auto grid max-w-xs grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-small tabular-nums">
+          <dt className="text-ink-muted">Subtotal</dt><dd className="text-right">PKR {selected.subtotal}</dd>
+          <dt className="text-ink-muted">Delivery</dt><dd className="text-right">PKR {selected.delivery_fee}</dd>
+          <dt className="text-ink-muted">Tax</dt><dd className="text-right">PKR {selected.tax}</dd>
+          <dt className="mt-1 border-t border-line pt-2 font-semibold">Total</dt><dd className="mt-1 border-t border-line pt-2 text-right font-semibold">PKR {selected.total}</dd>
+        </dl>
+      </section>
+      {selected.legal_next_statuses.length > 0 && <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-5">{selected.legal_next_statuses.map((status) => status === 'cancelled'
+        ? <Button key={status} variant="danger" size="sm" disabled={saving} onClick={() => setCancelOpen(true)}>Cancel order</Button>
+        : <Button key={status} size="sm" disabled={saving} onClick={() => advance(status)}>{saving ? 'Saving…' : `Mark ${humanize(status)}`}</Button>)}</div>}
+      <section aria-labelledby="order-history-title" className="mt-6">
+        <h3 id="order-history-title" className="label text-micro text-ink-muted">Status history</h3>
+        <ol className="mt-2 divide-y divide-line border-y border-line">{selected.events.map((event, index) => <li key={`${event.to_status}-${index}`} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 text-small"><span>{sentence(event.from_status || 'created')} → {humanize(event.to_status)}</span><span className="text-ink-muted tabular-nums">{event.changed_by?.username || 'system'} · {formatDateTime(event.created_at)}</span></li>)}</ol>
+      </section>
+    </AdminDialog>}
+    {cancelOpen && selected && <AdminDialog open onClose={() => setCancelOpen(false)} title={`Cancel order #${selected.id}`} labelledBy="cancel-order-title">
+      <form onSubmit={(event) => { event.preventDefault(); advance('cancelled', reason.trim()) }} className="grid gap-5">
+        {error && <p role="alert" className="operator-notice" data-tone="danger">{error}</p>}
+        <label className="operator-field">Reason<textarea autoFocus required maxLength={200} rows="3" value={reason} onChange={(event) => setReason(event.target.value)} className="operator-control" /><span className="operator-hint">Required. Up to 200 characters.</span></label>
+        <div className="flex flex-wrap gap-3 border-t border-line pt-5"><Button type="submit" variant="danger" disabled={saving || !reason.trim()}>{saving ? 'Cancelling…' : 'Confirm cancellation'}</Button><Button variant="ghost" onClick={() => setCancelOpen(false)}>Keep order</Button></div>
       </form>
-    </div>}
+    </AdminDialog>}
   </section>
 }

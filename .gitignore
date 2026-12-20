@@ -10,10 +10,13 @@ __pycache__/
 db.sqlite3
 db.sqlite3-journal
 
+# Uploaded media (menu photos). Stored by the app, not in git.
+backend/media/
+
 # Node
 node_modules/
 dist/
-
+docs/
 # Editors / OS
 .vscode/
 .idea/

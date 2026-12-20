@@ -62,8 +62,8 @@ export default function KitchenBoard() {
       <p className="operator-page-meta tabular-nums" aria-live="polite"><span>Last updated: {updated ? new Date(updated).toLocaleTimeString() : 'Loading'}</span><span>{error ? 'Connection: offline' : updated ? 'Connection: live' : 'Connection: connecting'}</span></p>
     </header>
     {error && <p role="alert" className="my-4 border border-line-strong p-3 text-small">{error}</p>}
-    <div className="kitchen-summary mt-5" aria-label="Kitchen summary">
-      {[['Active orders', activeCount], ['Oldest waiting', minutes(oldestWaiting)], ['Late orders', lateCount], ['Target preparation', minutes(targetMinutes)]].map(([label, value]) => <div key={label} className="kitchen-summary-item"><span>{label}</span><strong className="tabular-nums">{value}</strong></div>)}
+    <div className="stat-strip mt-5" aria-label="Kitchen summary">
+      {[['Active orders', activeCount], ['Oldest waiting', minutes(oldestWaiting)], ['Late orders', lateCount], ['Target preparation', minutes(targetMinutes)]].map(([label, value]) => <div key={label} className="stat-strip-item"><span>{label}</span><strong className="tabular-nums">{value}</strong></div>)}
     </div>
     <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-3">{LANES.map((lane) => {
       const laneOrders = orders.filter((order) => lane.statuses.includes(order.status))

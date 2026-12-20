@@ -46,6 +46,9 @@
   .operator-main {
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
+    /* Native date, time and select pickers, checkboxes and radios follow the theme. */
+    color-scheme: dark;
+    accent-color: var(--color-signal);
   }
 
   .operator-page-label {
@@ -62,9 +65,9 @@
     margin-block-start: calc(var(--spacing) * 2);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: var(--text-heading);
+    font-size: var(--text-operator-title);
     font-weight: 600;
-    line-height: var(--text-heading--line-height);
+    line-height: var(--text-operator-title--line-height);
     letter-spacing: var(--tracking-tight);
   }
 
@@ -96,9 +99,9 @@
     margin-block-start: calc(var(--spacing) * 2);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: var(--text-heading);
+    font-size: var(--text-operator-title);
     font-weight: 600;
-    line-height: var(--text-heading--line-height);
+    line-height: var(--text-operator-title--line-height);
     letter-spacing: var(--tracking-tight);
   }
 
@@ -121,14 +124,14 @@
     line-height: var(--text-title--line-height);
   }
 
-  .kitchen-summary {
+  .stat-strip {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--stat-columns, 4), minmax(0, 1fr));
     border: var(--hairline) solid var(--color-line);
     background: var(--color-surface-1);
   }
 
-  .kitchen-summary-item {
+  .stat-strip-item {
     display: grid;
     gap: calc(var(--spacing) * 1);
     min-width: 0;
@@ -137,15 +140,148 @@
     font-size: var(--text-small);
   }
 
-  .kitchen-summary-item + .kitchen-summary-item {
+  .stat-strip-item + .stat-strip-item {
     border-left: var(--hairline) solid var(--color-line);
   }
 
-  .kitchen-summary-item strong {
+  .stat-strip-item strong {
     color: var(--color-ink);
     font-size: var(--text-title);
     line-height: var(--text-title--line-height);
     overflow-wrap: anywhere;
+  }
+
+  .operator-page-description {
+    max-width: var(--container-prose);
+    margin-block-start: calc(var(--spacing) * 2);
+    color: var(--color-ink-muted);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+
+  /* Section heading inside an admin page: one size, one rule beneath, sans. */
+  .operator-subhead,
+  .operator-main .operator-subhead {
+    margin: 0;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-lead);
+    font-weight: 600;
+    line-height: var(--text-item--line-height);
+  }
+
+  .operator-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+    border-bottom: var(--hairline) solid var(--color-line-strong);
+    padding-bottom: calc(var(--spacing) * 3);
+  }
+
+  .operator-section-head > p {
+    color: var(--color-ink-muted);
+    font-size: var(--text-small);
+  }
+
+  /* A labelled control: label text above, control, optional hint. Never stretches. */
+  .operator-field {
+    display: grid;
+    align-content: start;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+    color: var(--color-ink);
+    font-size: var(--text-small);
+    font-weight: 500;
+  }
+
+  .operator-hint {
+    color: var(--color-ink-faint);
+    font-size: var(--text-micro);
+    font-weight: 400;
+  }
+
+  /* The one input, select and textarea style for staff screens. */
+  .operator-control {
+    width: 100%;
+    min-height: var(--spacing-touch);
+    border: var(--hairline) solid var(--color-line-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-1);
+    padding-inline: calc(var(--spacing) * 3);
+    color: var(--color-ink);
+    font-size: var(--text-small);
+    font-weight: 400;
+    transition: border-color var(--duration-micro) var(--ease-state);
+  }
+
+  textarea.operator-control {
+    padding-block: calc(var(--spacing) * 2.5);
+  }
+
+  .operator-control::placeholder {
+    color: var(--color-ink-faint);
+  }
+
+  .operator-control:disabled {
+    opacity: 0.5;
+  }
+
+  @media (hover: hover) {
+    .operator-control:not(:disabled):hover {
+      border-color: var(--color-ink-faint);
+    }
+  }
+
+  /* Inline notice under a page header: status (signal rule) or problem (danger rule). */
+  .operator-notice {
+    border-inline-start: var(--horizon-weight) solid var(--color-signal);
+    background: var(--color-surface-1);
+    padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+    color: var(--color-ink);
+    font-size: var(--text-small);
+  }
+
+  .operator-notice[data-tone='danger'] {
+    border-inline-start-color: var(--color-danger);
+  }
+
+  .operator-notice[data-tone='muted'] {
+    border-inline-start-color: var(--color-line-strong);
+    color: var(--color-ink-muted);
+  }
+
+  /* Short status word in a hairline frame. The word carries the meaning, the tone only supports it. */
+  .status-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: calc(var(--spacing) * 6);
+    border: var(--hairline) solid var(--color-line-strong);
+    border-radius: var(--radius-frame);
+    padding-inline: calc(var(--spacing) * 2);
+    color: var(--color-ink);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: var(--tracking-label);
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .status-tag[data-tone='signal'] {
+    border-color: var(--color-signal);
+    color: var(--color-signal);
+  }
+
+  .status-tag[data-tone='muted'] {
+    border-color: var(--color-line);
+    color: var(--color-ink-muted);
+  }
+
+  .status-tag[data-tone='danger'] {
+    border-color: var(--color-danger);
+    color: var(--color-danger);
   }
 
   .kitchen-lane {
@@ -172,9 +308,9 @@
   }
 
   @media (max-width: 48rem) {
-    .kitchen-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .kitchen-summary-item:nth-child(3) { border-left: 0; border-top: var(--hairline) solid var(--color-line); }
-    .kitchen-summary-item:nth-child(4) { border-top: var(--hairline) solid var(--color-line); }
+    .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat-strip-item:nth-child(3) { border-left: 0; border-top: var(--hairline) solid var(--color-line); }
+    .stat-strip-item:nth-child(4) { border-top: var(--hairline) solid var(--color-line); }
     .kitchen-lane { min-height: var(--spacing-kitchen-lane-mobile); }
     .operator-page-meta { display: flex; gap: calc(var(--spacing) * 3); }
   }
@@ -287,6 +423,12 @@
   /* The one colour grade shared by every photograph. */
   .photo-grade {
     filter: var(--photo-grade);
+  }
+
+  /* Lower-edge scrim for a photo with a headline crossing its bottom. */
+  .auth-photo-scrim {
+    background: linear-gradient(to top, var(--color-scrim) 0%, transparent 55%);
+    pointer-events: none;
   }
 
   /* Short state change for product screens (under 300ms). */

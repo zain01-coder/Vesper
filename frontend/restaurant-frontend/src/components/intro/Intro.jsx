@@ -55,7 +55,6 @@ export function Intro() {
       setPhase('done')
       return undefined
     }
-    hasStarted.current = true
 
     const root = document.documentElement
     let disposed = false

@@ -16,6 +16,7 @@ const MIN_PASSWORD_LENGTH = 8 // mirrors the server's validator; the server deci
 function validate({ username, email, password }) {
   const errors = {}
   if (!username.trim()) errors.username = 'Choose a username.'
+  else if (username.includes('@')) errors.username = 'Use a username, not an email address.'
   if (!email.trim()) errors.email = 'Enter your email address.'
   else if (!EMAIL.test(email.trim())) errors.email = 'Enter a valid email address.'
   if (!password) errors.password = 'Choose a password.'
@@ -48,6 +49,7 @@ export default function Register() {
       title={copy.title}
       intro={copy.intro}
       visualLine={copy.visualLine}
+      photo={copy.photo}
       switchTo={{ prompt: copy.switchPrompt, action: copy.switchAction, to: '/login', state }}
     >
       <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
@@ -71,7 +73,8 @@ export default function Register() {
         <Field
           label="Username"
           name="username"
-          autoComplete="username"
+          // Not "username": browsers would prefill a saved login (often an email) here.
+          autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
           required

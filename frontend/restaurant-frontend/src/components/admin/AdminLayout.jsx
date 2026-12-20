@@ -1,5 +1,6 @@
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../auth/useAuth.js'
+import { Button } from '../ui/Button.jsx'
 
 const links = [
   { label: 'Kitchen', to: '/admin/kitchen', roles: ['kitchen', 'admin'] },
@@ -28,14 +29,18 @@ export function AdminLayout() {
   const pageLabel = pageKey === 'KITCHEN' ? 'KITCHEN' : `ADMIN / ${pageKey}`
   if (user?.role === 'kitchen' && path !== '/admin/kitchen') return <Navigate to="/admin/kitchen" replace />
   if (user?.role === 'manager' && ['/admin/reservations', '/admin/tables', '/admin/settings', '/admin/staff'].some((part) => path.startsWith(part))) return <Navigate to="/admin/orders" replace />
-  const navClass = ({ isActive }) => `flex min-h-touch items-center border-l-2 px-4 text-small ${isActive ? 'border-signal bg-surface-2 text-ink' : 'border-transparent text-ink-muted hover:bg-surface-2 hover:text-ink'}`
+  const navClass = ({ isActive }) => `flex min-h-touch items-center border-l-2 px-4 text-small transition-colors duration-(--duration-micro) ease-state ${isActive ? 'border-signal bg-surface-2 font-semibold text-ink' : 'border-transparent text-ink-muted hover:bg-surface-2 hover:text-ink'}`
   return <div className="min-h-svh bg-base text-ink md:grid md:grid-cols-[14rem_1fr]">
-    <aside className="border-b border-line bg-surface-1 md:min-h-svh md:border-b-0 md:border-r">
-      <div className="flex items-center justify-between p-5"><a className="font-display text-title" href="/">VESPER</a><a className="text-small text-ink-muted underline md:hidden" href="/">Storefront</a></div>
-      <nav aria-label="Admin navigation" className="grid grid-cols-3 sm:grid-cols-4 md:block">{links.filter((link) => link.roles.includes(user?.role)).map((link) => link.disabled
-        ? <span key={link.label} aria-disabled="true" title="Coming soon" className="flex min-h-touch items-center border-l-2 border-transparent px-4 text-small text-ink-faint">{link.label}<span className="ml-1">· coming soon</span></span>
-        : <NavLink key={link.label} to={link.to} end className={navClass}>{link.label}</NavLink>)}</nav>
+    <aside className="border-b border-line bg-surface-1 md:sticky md:top-0 md:h-svh md:overflow-y-auto md:border-b-0 md:border-r">
+      <div className="flex items-center justify-between px-5 py-4 md:py-5"><a className="font-display text-title" href="/">VESPER</a><span className="label text-ink-faint">Staff</span></div>
+      <nav aria-label="Admin navigation" className="grid grid-cols-3 sm:grid-cols-4 md:block md:pb-6">{links.filter((link) => link.roles.includes(user?.role)).map((link) => <NavLink key={link.label} to={link.to} end={link.to === '/admin'} className={navClass}>{link.label}</NavLink>)}</nav>
     </aside>
-    <div className="min-w-0"><header className="flex min-h-touch items-center justify-between gap-4 border-b border-line px-gutter py-3"><div><p className="text-small font-semibold">{user?.username}</p><p className="label text-ink-faint">{user?.role}</p></div><button type="button" onClick={logout} className="min-h-touch px-3 text-small text-ink-muted underline">Sign out</button></header><main className="operator-main mx-auto max-w-page px-gutter py-8"><p className="operator-page-label">{pageLabel}</p><Outlet /></main></div>
+    <div className="min-w-0">
+      <header className="flex min-h-touch flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-gutter py-3">
+        <div className="min-w-0"><p className="truncate text-small font-semibold">{user?.username}</p><p className="label text-ink-faint">{user?.role}</p></div>
+        <div className="flex items-center gap-2"><Button variant="ghost" size="sm" to="/">Storefront</Button><Button variant="ghost" size="sm" onClick={logout}>Sign out</Button></div>
+      </header>
+      <main className="operator-main mx-auto max-w-page px-gutter pt-8 pb-16"><p className="operator-page-label">{pageLabel}</p><Outlet /></main>
+    </div>
   </div>
 }

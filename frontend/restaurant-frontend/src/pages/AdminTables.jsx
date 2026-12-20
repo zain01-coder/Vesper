@@ -2,25 +2,15 @@ import { useCallback, useState } from 'react'
 
 import { adminReservations } from '../api/adminReservations.js'
 import { AdminDialog } from '../components/admin/AdminDialog.jsx'
+import { PageHeader } from '../components/admin/PageHeader.jsx'
+import { StatusTag } from '../components/admin/StatusTag.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { QueryError } from '../components/ui/QueryError.jsx'
 import { useQuery } from '../hooks/useQuery.js'
-import '../styles/admin-reservations.css'
 
 const KARACHI_DATE = new Intl.DateTimeFormat('en-PK', {
   timeZone: 'Asia/Karachi', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
 })
-
-function PageHeader({ title, children }) {
-  return (
-    <header className="flex flex-wrap items-end justify-between gap-5 border-b border-line-strong pb-6">
-      <div>
-        <h1>{title}</h1>
-      </div>
-      {children}
-    </header>
-  )
-}
 
 function TableFormDialog({ table, onClose, onSaved }) {
   const [label, setLabel] = useState(table?.label ?? '')
@@ -49,14 +39,14 @@ function TableFormDialog({ table, onClose, onSaved }) {
   return (
     <AdminDialog open onClose={onClose} title={table ? `Edit ${table.label}` : 'Add a table'} labelledBy="table-form-title">
       <form onSubmit={submit} className="grid gap-5">
-        {error && <p role="alert" className="border-l-2 border-danger pl-3 text-small text-ink">{error}</p>}
-        <label htmlFor="table-label" className="grid gap-2 text-small font-medium text-ink">
+        {error && <p role="alert" className="operator-notice" data-tone="danger">{error}</p>}
+        <label htmlFor="table-label" className="operator-field">
           Table label
-          <input id="table-label" required maxLength={40} value={label} onChange={(event) => setLabel(event.target.value)} className="min-h-touch w-full border border-line-strong bg-base px-3 text-body text-ink" />
+          <input id="table-label" required maxLength={40} value={label} onChange={(event) => setLabel(event.target.value)} className="operator-control" />
         </label>
-        <label htmlFor="table-capacity" className="grid gap-2 text-small font-medium text-ink">
+        <label htmlFor="table-capacity" className="operator-field">
           Seats
-          <input id="table-capacity" type="number" min="1" max="32767" required value={capacity} onChange={(event) => setCapacity(event.target.value)} className="min-h-touch w-full border border-line-strong bg-base px-3 text-body tabular-nums text-ink" />
+          <input id="table-capacity" type="number" min="1" max="32767" required value={capacity} onChange={(event) => setCapacity(event.target.value)} className="operator-control tabular-nums" />
         </label>
         <div className="flex flex-wrap gap-3 border-t border-line pt-5">
           <Button type="submit" disabled={busy}>{busy ? 'Saving…' : table ? 'Save changes' : 'Add table'}</Button>
@@ -92,7 +82,7 @@ function DeactivateDialog({ table, onClose, onDeactivated }) {
     <AdminDialog open onClose={onClose} title={`Deactivate ${table.label}?`} labelledBy="table-deactivate-title">
       {future.length ? (
         <>
-          <p className="border-l-2 border-danger pl-3 text-small font-semibold text-ink">
+          <p className="operator-notice font-semibold" data-tone="danger">
             {future.length} future {future.length === 1 ? 'reservation uses' : 'reservations use'} this table. They need a safe plan before the table can be deactivated.
           </p>
           <p className="mt-4 text-small text-ink-muted">The plan is to move every booking to the smallest available active table with enough seats. If any booking conflicts, the server will refuse the change and leave this table active.</p>
@@ -105,14 +95,14 @@ function DeactivateDialog({ table, onClose, onDeactivated }) {
             ))}
           </ul>
           <label className="mt-5 flex min-h-touch items-start gap-3 text-small text-ink">
-            <input type="checkbox" checked={hasPlan} onChange={(event) => setHasPlan(event.target.checked)} className="mt-1 accent-signal" />
+            <input type="checkbox" checked={hasPlan} onChange={(event) => setHasPlan(event.target.checked)} className="mt-1 size-4 shrink-0" />
             <span>I have reviewed these bookings and want the system to reassign them before deactivation.</span>
           </label>
         </>
       ) : (
         <p className="text-small text-ink-muted">This table will stop appearing in new availability. Existing reservation history remains available.</p>
       )}
-      {error && <p role="alert" className="mt-4 border-l-2 border-danger pl-3 text-small text-ink">{error}</p>}
+      {error && <p role="alert" className="operator-notice mt-4" data-tone="danger">{error}</p>}
       <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-5">
         <Button variant="danger" disabled={busy || (future.length > 0 && !hasPlan)} onClick={deactivate}>{busy ? 'Reassigning and deactivating…' : future.length ? 'Reassign and deactivate' : 'Deactivate table'}</Button>
         <Button variant="ghost" disabled={busy} onClick={onClose}>Keep active</Button>
@@ -128,16 +118,16 @@ function TableRow({ table, onEdit, onDeactivate, onReactivate }) {
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h3 className="text-item font-semibold text-ink">{table.label}</h3>
           <p className="text-small tabular-nums text-ink-muted">{table.capacity} {table.capacity === 1 ? 'seat' : 'seats'}</p>
-          <span className="border border-line-strong px-2 py-1 text-micro font-semibold text-ink">{table.is_active ? 'Active' : 'Inactive'}</span>
+          <StatusTag tone={table.is_active ? 'neutral' : 'muted'}>{table.is_active ? 'Active' : 'Inactive'}</StatusTag>
         </div>
         <p className="mt-2 text-small text-ink-faint tabular-nums">{table.future_reservations.length} future active {table.future_reservations.length === 1 ? 'reservation' : 'reservations'}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={onEdit} className="min-h-11 border border-line-strong px-4 text-small font-medium text-ink hover:bg-surface-2">Edit</button>
+        <Button variant="ghost" size="sm" onClick={onEdit}>Edit</Button>
         {table.is_active ? (
-          <button type="button" onClick={onDeactivate} className="min-h-11 border border-danger px-4 text-small font-medium text-danger hover:bg-surface-2">Deactivate</button>
+          <Button variant="danger" size="sm" onClick={onDeactivate}>Deactivate</Button>
         ) : (
-          <button type="button" onClick={onReactivate} className="min-h-11 border border-line-strong px-4 text-small font-medium text-ink hover:bg-surface-2">Reactivate</button>
+          <Button variant="ghost" size="sm" onClick={onReactivate}>Reactivate</Button>
         )}
       </div>
     </li>
@@ -169,24 +159,24 @@ export default function AdminTables() {
 
   return (
     <>
-      <PageHeader title="Tables">
+      <PageHeader title="Tables" description="Tables and seat counts used to assign reservations. Inactive tables are kept for booking history.">
         <Button onClick={() => setEditing({ mode: 'new' })}>Add table</Button>
       </PageHeader>
-      {notice && <p role="status" className="mt-4 border-l-2 border-signal pl-3 text-small text-ink">{notice}</p>}
-      {actionError && <p role="alert" className="mt-4 border-l-2 border-danger pl-3 text-small text-ink">{actionError}</p>}
+      {notice && <p role="status" className="operator-notice mt-6">{notice}</p>}
+      {actionError && <p role="alert" className="operator-notice mt-4" data-tone="danger">{actionError}</p>}
       {status === 'loading' && <p role="status" className="py-12 text-small text-ink-muted">Loading tables…</p>}
       {status === 'error' && <div className="mt-6"><QueryError title="Tables could not be loaded." error={error} onRetry={retry} /></div>}
       {status === 'success' && (
         tables.length ? (
           <>
             <section aria-labelledby="active-tables-heading" className="mt-8">
-              <h2 id="active-tables-heading" className="font-display text-title text-ink">Active tables</h2>
-              {activeTables.length ? <ul className="mt-2 border-t border-line-strong">{activeTables.map((table) => <TableRow key={table.id} table={table} onEdit={() => setEditing(table)} onDeactivate={() => setDeactivating(table)} onReactivate={() => reactivate(table)} />)}</ul> : <p className="border-t border-line py-5 text-small text-ink-muted">No active tables.</p>}
+              <div className="operator-section-head"><h2 id="active-tables-heading" className="operator-subhead">Active tables</h2><p className="tabular-nums">{activeTables.length}</p></div>
+              {activeTables.length ? <ul>{activeTables.map((table) => <TableRow key={table.id} table={table} onEdit={() => setEditing(table)} onDeactivate={() => setDeactivating(table)} onReactivate={() => reactivate(table)} />)}</ul> : <p className="py-5 text-small text-ink-muted">No active tables.</p>}
             </section>
             {inactiveTables.length > 0 && (
               <section aria-labelledby="inactive-tables-heading" className="mt-12">
-                <h2 id="inactive-tables-heading" className="font-display text-title text-ink">Inactive tables</h2>
-                <ul className="mt-2 border-t border-line-strong">{inactiveTables.map((table) => <TableRow key={table.id} table={table} onEdit={() => setEditing(table)} onDeactivate={() => setDeactivating(table)} onReactivate={() => reactivate(table)} />)}</ul>
+                <div className="operator-section-head"><h2 id="inactive-tables-heading" className="operator-subhead">Inactive tables</h2><p className="tabular-nums">{inactiveTables.length}</p></div>
+                <ul>{inactiveTables.map((table) => <TableRow key={table.id} table={table} onEdit={() => setEditing(table)} onDeactivate={() => setDeactivating(table)} onReactivate={() => reactivate(table)} />)}</ul>
               </section>
             )}
           </>

@@ -78,6 +78,14 @@ class RegistrationTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('email', response.data['error']['fields'])
 
+    def test_register_rejects_email_shaped_username(self):
+        response = self.client.post(
+            reverse('accounts:register'), self.payload(username='someone@example.com')
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('username', response.data['error']['fields'])
+        self.assertFalse(User.objects.filter(username='someone@example.com').exists())
+
 
 @override_settings(
     EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
