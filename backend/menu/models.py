@@ -2,6 +2,7 @@ import os
 import uuid
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -66,11 +67,14 @@ def validate_menu_image(file):
 
 
 def menu_image_upload_path(instance, filename):
-    """Store images under menu_images/ with a random filename to prevent guessing."""
+    """Store images under menu_images/ with a random filename to prevent guessing.
+
+    On Cloudinary the path is prefixed with this project's folder (settings.MEDIA_FOLDER).
+    """
     ext = os.path.splitext(filename)[1].lower()
     if ext not in ('.jpg', '.jpeg', '.png', '.webp'):
         ext = '.jpg'
-    return f'menu_images/{uuid.uuid4().hex}{ext}'
+    return f'{settings.MEDIA_FOLDER}menu_images/{uuid.uuid4().hex}{ext}'
 
 
 class Category(models.Model):
