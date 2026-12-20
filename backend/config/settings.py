@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'cloudinary_storage',
     'django.contrib.staticfiles',
     'cloudinary',
+    'anymail',
     'django.contrib.postgres',
     'rest_framework',
     'corsheaders',
@@ -247,12 +248,17 @@ if not DEBUG:
     CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
 
 
-# Email: print messages in development; use environment-configured SMTP in production.
-EMAIL_BACKEND = (
-    'django.core.mail.backends.console.EmailBackend'
-    if DEBUG
-    else 'django.core.mail.backends.smtp.EmailBackend'
-)
+# Email: printed to the console in development. In production, Brevo's HTTP API is used
+# when BREVO_API_KEY is set (it sends over HTTPS, so hosts that block SMTP ports still
+# work); otherwise environment-configured SMTP is used.
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
+ANYMAIL = {'BREVO_API_KEY': BREVO_API_KEY}
+if DEBUG:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+elif BREVO_API_KEY:
+    EMAIL_BACKEND = 'anymail.backends.brevo.EmailBackend'
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS', True)
