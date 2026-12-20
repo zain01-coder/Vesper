@@ -22,3 +22,6 @@ docs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Collected static files (generated at build time)
+backend/staticfiles/
